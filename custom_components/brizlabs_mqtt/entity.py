@@ -12,7 +12,11 @@ from .device import BrizLabsDevice
 
 
 class BrizLabsEntity(Entity):
-    """Updates from the set's MQTT reports; no polling."""
+    """Updates from the set's MQTT reports; no polling.
+
+    Values come from ``device.properties``. The light entity restores them
+    after a restart; the other entities read the same dict.
+    """
 
     _attr_has_entity_name = True
     _attr_should_poll = False

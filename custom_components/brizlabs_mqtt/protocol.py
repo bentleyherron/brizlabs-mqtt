@@ -272,3 +272,38 @@ def effect_from_properties(props: dict[str, Any]) -> str | None:
         name = MUSIC.get(props.get(DEVICE_MUSIC))  # type: ignore[arg-type]
         return MUSIC_PREFIX + name if name else None
     return None
+
+
+# Custom scene colours: fixed_scene_3 is comma-separated rrggbb, at most 255
+# characters (so up to 36 colours).
+
+FIXED_SCENE_3_MAX_LEN = 255
+_HEX_COLOUR_RE = re.compile(r"^#?([0-9a-fA-F]{6})$")
+
+
+def parse_rgb(value: Any) -> tuple[int, int, int]:
+    """An RGB colour from "rrggbb", "#rrggbb" or [r, g, b]; ValueError if not."""
+    if isinstance(value, str):
+        match = _HEX_COLOUR_RE.match(value.strip())
+        if not match:
+            raise ValueError(f"not a hex colour: {value!r}")
+        hex_ = match.group(1)
+        return int(hex_[0:2], 16), int(hex_[2:4], 16), int(hex_[4:6], 16)
+    if (
+        isinstance(value, (list, tuple))
+        and len(value) == 3
+        and all(isinstance(c, int) and not isinstance(c, bool) for c in value)
+        and all(0 <= c <= 255 for c in value)
+    ):
+        return value[0], value[1], value[2]
+    raise ValueError(f"not an RGB colour: {value!r}")
+
+
+def encode_scene_colors(colors: list[tuple[int, int, int]]) -> str:
+    """RGB colours to fixed_scene_3; ValueError if empty or too long."""
+    if not colors:
+        raise ValueError("at least one colour is needed")
+    out = ",".join(f"{r:02x}{g:02x}{b:02x}" for r, g, b in colors)
+    if len(out) > FIXED_SCENE_3_MAX_LEN:
+        raise ValueError("too many colours (36 at most)")
+    return out

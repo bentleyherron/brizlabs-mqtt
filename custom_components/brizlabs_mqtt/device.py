@@ -89,6 +89,7 @@ class BrizLabsDevice:
         """Seed state saved before a restart, without overwriting newer reports."""
         for key, value in protocol.normalize_properties(properties).items():
             self.properties.setdefault(key, value)
+        self._notify()
 
     async def async_set(self, properties: dict[str, Any]) -> None:
         """Send a property_set and apply it optimistically."""

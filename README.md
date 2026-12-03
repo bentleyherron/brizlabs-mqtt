@@ -3,7 +3,7 @@
 A Home Assistant integration for BrizLabs RY smart string lights, controlled over
 **local MQTT** with no cloud and no Bluetooth.
 
-> Status: early. On/off, brightness, colour and effects work; the extra controls are next.
+> Status: early, in use on three sets.
 
 ## How it works
 
@@ -29,10 +29,34 @@ any login. Use a separate broker for them, bridged to Home Assistant's broker fo
   also add one by its product and device IDs (from the topic).
 - **Light:** on/off, brightness, colour, and effects for the 20 scenes and 8 music modes
   (shown as "Music: …").
+- **Controls** (configuration entities): Scene speed (0–100), Scene reverse, Music
+  sensitivity (0–100), and Off timer (minutes; 0 cancels).
 - **Firmware version** on the device page, from the message a set sends when it boots.
 
-Planned: scene speed, scene direction, music sensitivity, an off timer, and services for
-custom scene colours and raw property writes.
+### Services
+
+`brizlabs_mqtt.set_scene_colors` sets the colours scenes use, and can switch scene at the
+same time:
+
+```yaml
+action: brizlabs_mqtt.set_scene_colors
+target:
+  entity_id: light.front_string_1
+data:
+  colors: ["ff0000", "00ff00", [0, 0, 255]]
+  scene: Chasing
+```
+
+`brizlabs_mqtt.set_properties` sends raw data point values, for anything the entities don't
+cover:
+
+```yaml
+action: brizlabs_mqtt.set_properties
+target:
+  entity_id: light.front_string_1
+data:
+  properties: {speed: 80, isForward: false}
+```
 
 ## Limits
 

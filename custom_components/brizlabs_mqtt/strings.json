@@ -29,5 +29,49 @@
       "already_configured": "This light set is already set up.",
       "invalid_discovery_info": "The MQTT topic isn't a BrizLabs report topic."
     }
+  },
+  "entity": {
+    "number": {
+      "scene_speed": {
+        "name": "Scene speed"
+      },
+      "music_sensitivity": {
+        "name": "Music sensitivity"
+      },
+      "off_timer": {
+        "name": "Off timer"
+      }
+    },
+    "switch": {
+      "scene_reverse": {
+        "name": "Scene reverse"
+      }
+    }
+  },
+  "services": {
+    "set_scene_colors": {
+      "name": "Set scene colors",
+      "description": "Sets the colors a scene uses.",
+      "fields": {
+        "colors": {
+          "name": "Colors",
+          "description": "A list of colors, each \"rrggbb\" hex or [r, g, b]. Up to 36."
+        },
+        "scene": {
+          "name": "Scene",
+          "description": "Also switch to this scene. Leave empty to change only the colors."
+        }
+      }
+    },
+    "set_properties": {
+      "name": "Set properties",
+      "description": "Sends raw data point values to the set, for anything the entities don't cover.",
+      "fields": {
+        "properties": {
+          "name": "Properties",
+          "description": "Data point names and values, e.g. speed or isForward."
+        }
+      }
+    }
   }
 }

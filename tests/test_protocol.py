@@ -159,3 +159,29 @@ def test_normalize_properties() -> None:
         "work_mode": "music",
         "colour_data": "000003e803e8",
     }
+
+
+@pytest.mark.parametrize(
+    ("value", "rgb"),
+    [("ff0000", (255, 0, 0)), ("#00FF80", (0, 255, 128)), ([1, 2, 3], (1, 2, 3))],
+)
+def test_parse_rgb(value, rgb) -> None:
+    assert p.parse_rgb(value) == rgb
+
+
+@pytest.mark.parametrize(
+    "bad", ["red", "ff00", [1, 2], [0, 0, 256], [True, 0, 0], 12, None]
+)
+def test_parse_rgb_bad(bad) -> None:
+    with pytest.raises(ValueError):
+        p.parse_rgb(bad)
+
+
+def test_encode_scene_colors() -> None:
+    # Confirmed on the lights: Chasing in red/green.
+    assert p.encode_scene_colors([(255, 0, 0), (0, 255, 0)]) == "ff0000,00ff00"
+    assert len(p.encode_scene_colors([(1, 2, 3)] * 36)) == 251
+    with pytest.raises(ValueError):
+        p.encode_scene_colors([(1, 2, 3)] * 37)
+    with pytest.raises(ValueError):
+        p.encode_scene_colors([])
