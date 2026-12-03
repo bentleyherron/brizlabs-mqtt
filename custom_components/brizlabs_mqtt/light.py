@@ -42,6 +42,7 @@ class BrizLabsLight(BrizLabsEntity, LightEntity, RestoreEntity):
     """
 
     _attr_name = None
+    _attr_translation_key = "string_lights"
     _attr_color_mode = ColorMode.HS
     _attr_supported_color_modes = {ColorMode.HS}
     _attr_supported_features = LightEntityFeature.EFFECT
