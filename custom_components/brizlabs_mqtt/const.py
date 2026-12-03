@@ -1,8 +1,10 @@
 """Constants for the BrizLabs MQTT integration."""
 
 DOMAIN = "brizlabs_mqtt"
+MANUFACTURER = "BrizLabs"
 
-# Topic layout used by the lights' Rino "rlink" firmware.
-TOPIC_PREFIX = "rlink/v2"
-TOPIC_REPORT = "report"  # set -> Home Assistant
-TOPIC_ISSUE = "issue"  # Home Assistant -> set
+CONF_PRODUCT_ID = "product_id"
+CONF_DEVICE_ID = "device_id"
+
+# The only product seen so far (RY string lights).
+DEFAULT_PRODUCT_ID = "CI9BbKosSSJaab"

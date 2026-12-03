@@ -3,7 +3,7 @@
 A Home Assistant integration for BrizLabs RY smart string lights, controlled over
 **local MQTT** with no cloud and no Bluetooth.
 
-> Status: scaffold. The config flow and entities aren't written yet.
+> Status: early, in use on three sets.
 
 ## How it works
 
@@ -23,12 +23,48 @@ The lights sign in with a password that changes, so the broker they connect to h
 any login. Use a separate broker for them, bridged to Home Assistant's broker for the
 `rlink/#` topics only. Don't open Home Assistant's own broker to anonymous clients.
 
-## Planned features
+## Features
 
-- Discovery of lights from their MQTT reports, or manual add by product and device ID.
-- Light entity: on/off, brightness, colour, and effects for the 20 scenes and 8 music modes.
-- Scene speed, scene direction, music sensitivity and an off timer.
-- Services for custom scene colours and raw property writes.
+- **Discovery:** when a set reports over MQTT, Home Assistant offers to add it. You can
+  also add one by its product and device IDs (from the topic).
+- **Light:** on/off, brightness, colour, and effects for the 20 scenes and 8 music modes
+  (shown as "Music: …").
+- **Controls** (configuration entities): Scene speed (0–100), Scene reverse, Music
+  sensitivity (0–100), and Off timer (minutes; 0 cancels).
+- **Firmware version** on the device page, from the message a set sends when it boots.
+
+### Services
+
+`brizlabs_mqtt.set_scene_colors` sets the colours scenes use, and can switch scene at the
+same time:
+
+```yaml
+action: brizlabs_mqtt.set_scene_colors
+target:
+  entity_id: light.front_string_1
+data:
+  colors: ["ff0000", "00ff00", [0, 0, 255]]
+  scene: Chasing
+```
+
+`brizlabs_mqtt.set_properties` sends raw data point values, for anything the entities don't
+cover:
+
+```yaml
+action: brizlabs_mqtt.set_properties
+target:
+  entity_id: light.front_string_1
+data:
+  properties: {speed: 80, isForward: false}
+```
+
+## Limits
+
+- **State after a restart:** the lights can't be asked for their state, so the integration
+  restores the last known state and updates it from each report. A change made with the
+  set's button or over Bluetooth only shows up after the next report.
+- **Availability:** the lights send no heartbeat or "offline" message, so a set that loses
+  power still shows its last state.
 
 ## Installation
 
