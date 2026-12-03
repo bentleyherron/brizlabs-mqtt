@@ -42,6 +42,11 @@
         "name": "Off timer"
       }
     },
+    "select": {
+      "color_scheme": {
+        "name": "Color scheme"
+      }
+    },
     "switch": {
       "scene_reverse": {
         "name": "Scene reverse"

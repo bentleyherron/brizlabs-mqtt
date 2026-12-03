@@ -15,6 +15,7 @@ sends an ``info`` message and ``switch_led`` only.
 
 from __future__ import annotations
 
+import colorsys
 import json
 import re
 import secrets
@@ -39,6 +40,7 @@ SWITCH_LED = "switch_led"
 WORK_MODE = "work_mode"
 BRIGHT_VALUE = "bright_value"
 COLOUR_DATA = "colour_data"
+PAINT_COLOUR_DATA = "paint_colour_data"
 COUNTDOWN = "countdown"
 SENSITIVITY = "sensitivity"
 DEVICE_MUSIC = "device_music"
@@ -307,3 +309,95 @@ def encode_scene_colors(colors: list[tuple[int, int, int]]) -> str:
     if len(out) > FIXED_SCENE_3_MAX_LEN:
         raise ValueError("too many colours (36 at most)")
     return out
+
+
+# Colour schemes: the app's 26 static multicolour patterns (Control > Schemes).
+# A scheme is work_mode colour plus paint_colour_data:
+#   "00" version, "03" adjust mode (scheme), "00" effect, "00" segment count,
+#   "00" action, then each colour as HHHHSSSSVVVV hex (H 0-360, S and V 0-1000).
+# The app keeps V at 1000; its brightness slider rewrites V for every colour.
+
+_COLOUR_NAMES = {
+    "FF0000": "Red",
+    "FF8000": "Orange",
+    "FFFF00": "Yellow",
+    "00FF00": "Green",
+    "00FFFF": "Cyan",
+    "0000FF": "Blue",
+    "CC00FF": "Purple",
+    "FFFFFF": "White",
+    "FF19A3": "Pink",
+}
+
+# In the app's order.
+_SCHEME_COLOURS: tuple[tuple[str, ...], ...] = (
+    ("FF0000", "FF8000", "FFFF00", "00FF00", "00FFFF", "0000FF", "CC00FF"),
+    ("FFFFFF", "FF0000"),
+    ("FFFFFF", "00FF00"),
+    ("FFFFFF", "0000FF"),
+    ("FFFFFF", "CC00FF"),
+    ("FFFFFF", "FFFF00"),
+    ("FFFFFF", "FF8000"),
+    ("FFFFFF", "FF19A3"),
+    ("CC00FF", "FF8000"),
+    ("CC00FF", "00FF00"),
+    ("CC00FF", "0000FF"),
+    ("0000FF", "00FF00"),
+    ("0000FF", "FF0000"),
+    ("0000FF", "FFFF00"),
+    ("FF0000", "00FF00"),
+    ("FF0000", "FFFF00"),
+    ("FFFFFF", "FF0000", "00FF00"),
+    ("FF0000", "FFFFFF", "0000FF"),
+    ("FF0000", "FFFF00", "FF8000"),
+    ("FF0000", "00FF00", "0000FF"),
+    ("CC00FF", "00FF00", "FF8000"),
+    ("CC00FF", "00FF00", "0000FF"),
+    ("FFFF00", "00FF00", "CC00FF"),
+    ("FF8000", "FF0000", "00FF00", "FFFF00", "0000FF"),
+    ("CC00FF", "FF0000", "00FF00", "FFFF00", "0000FF"),
+    ("FF8000", "FF0000", "00FF00", "CC00FF", "0000FF"),
+)
+
+_SCHEME_PREFIX = "000300" + "00" + "00"
+
+
+def _scheme_name(colours: tuple[str, ...]) -> str:
+    if len(colours) == 7:
+        return "Rainbow"
+    return "/".join(_COLOUR_NAMES[c] for c in colours)
+
+
+def rgb_to_hsv_hex(rgb: tuple[int, int, int], value: int = 1000) -> str:
+    """An RGB colour as HHHHSSSSVVVV hex, with V set to value (0-1000)."""
+    h, s, _v = colorsys.rgb_to_hsv(*(c / 255 for c in rgb))
+    v = max(0, min(1000, value))
+    return f"{round(h * 360) % 360:04x}{round(s * 1000):04x}{v:04x}"
+
+
+def encode_scheme(colors: list[tuple[int, int, int]]) -> str:
+    """RGB colours to a static scheme's paint_colour_data."""
+    if not colors:
+        raise ValueError("at least one colour is needed")
+    return _SCHEME_PREFIX + "".join(rgb_to_hsv_hex(c) for c in colors)
+
+
+SCHEMES: dict[str, str] = {
+    _scheme_name(colours): encode_scheme([parse_rgb(c) for c in colours])
+    for colours in _SCHEME_COLOURS
+}
+SCHEME_LIST: list[str] = list(SCHEMES)
+
+
+def scheme_from_properties(props: dict[str, Any]) -> str | None:
+    """The showing scheme's name, or None if no known scheme is showing."""
+    if props.get(WORK_MODE) != MODE_COLOUR:
+        return None
+    data = props.get(PAINT_COLOUR_DATA)
+    if not isinstance(data, str):
+        return None
+    data = data.lower()
+    for name, encoded in SCHEMES.items():
+        if data == encoded:
+            return name
+    return None

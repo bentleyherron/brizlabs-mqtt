@@ -1,0 +1,9 @@
+{
+  "entity": {
+    "select": {
+      "color_scheme": {
+        "default": "mdi:palette"
+      }
+    }
+  }
+}
