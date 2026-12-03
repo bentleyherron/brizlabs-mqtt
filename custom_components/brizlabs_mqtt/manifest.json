@@ -1,0 +1,12 @@
+{
+  "domain": "brizlabs_mqtt",
+  "name": "BrizLabs MQTT",
+  "codeowners": ["@mjmcg"],
+  "dependencies": ["mqtt"],
+  "documentation": "https://github.com/mjmcg/brizlabs-mqtt",
+  "integration_type": "device",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/mjmcg/brizlabs-mqtt/issues",
+  "requirements": [],
+  "version": "0.0.1"
+}
