@@ -1,3 +1,33 @@
 {
-  "title": "BrizLabs MQTT"
+  "config": {
+    "flow_title": "{device_id}",
+    "step": {
+      "user": {
+        "title": "Add a BrizLabs light set",
+        "description": "Find the IDs in the set's MQTT topic: rlink/v2/<product ID>/<device ID>/report.",
+        "data": {
+          "product_id": "Product ID",
+          "device_id": "Device ID",
+          "name": "Name"
+        },
+        "data_description": {
+          "name": "Leave blank to use the end of the device ID."
+        }
+      },
+      "mqtt_confirm": {
+        "title": "BrizLabs light set found",
+        "description": "Set {device_id} is reporting over MQTT. Give it a name to add it.",
+        "data": {
+          "name": "Name"
+        }
+      }
+    },
+    "error": {
+      "invalid_id": "Use 4 to 64 letters and digits."
+    },
+    "abort": {
+      "already_configured": "This light set is already set up.",
+      "invalid_discovery_info": "The MQTT topic isn't a BrizLabs report topic."
+    }
+  }
 }
