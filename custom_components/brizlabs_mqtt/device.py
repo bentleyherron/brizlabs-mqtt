@@ -89,7 +89,7 @@ class BrizLabsDevice:
                 )
                 return
             if props:
-                self.properties.update(props)
+                self._apply(props)
                 self._notify()
         elif message.code == protocol.CODE_INFO:
             version = message.data.get("version")
@@ -109,6 +109,14 @@ class BrizLabsDevice:
             return False
         self._ignore_switch_until = 0.0  # only the first one
         return True
+
+    def _apply(self, properties: dict[str, Any]) -> None:
+        """Update state. A single colour and a scheme replace each other."""
+        if protocol.COLOUR_DATA in properties:
+            self.properties.pop(protocol.PAINT_COLOUR_DATA, None)
+        if protocol.PAINT_COLOUR_DATA in properties:
+            self.properties.pop(protocol.COLOUR_DATA, None)
+        self.properties.update(properties)
 
     @callback
     def restore(self, properties: dict[str, Any]) -> None:
@@ -130,5 +138,5 @@ class BrizLabsDevice:
             if protocol.SWITCH_LED in properties
             else time.monotonic() + SPURIOUS_SWITCH_WINDOW
         )
-        self.properties.update(properties)
+        self._apply(properties)
         self._notify()

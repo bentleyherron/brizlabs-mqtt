@@ -185,3 +185,22 @@ def test_encode_scene_colors() -> None:
         p.encode_scene_colors([(1, 2, 3)] * 37)
     with pytest.raises(ValueError):
         p.encode_scene_colors([])
+
+
+def test_schemes() -> None:
+    assert len(p.SCHEME_LIST) == 26
+    assert p.SCHEME_LIST[0] == "Rainbow"
+    # Tried on the lights: static white and red.
+    assert p.SCHEMES["White/Red"] == "00030000000000000003e8000003e803e8"
+    assert p.SCHEMES["White/Pink"].endswith("0144038603e8")
+
+
+def test_scheme_from_properties() -> None:
+    data = p.SCHEMES["Blue/Green"]
+    props = {"work_mode": "colour", "paint_colour_data": data.upper()}
+    assert p.scheme_from_properties(props) == "Blue/Green"
+    assert p.scheme_from_properties({**props, "work_mode": "scene"}) is None
+    assert (
+        p.scheme_from_properties({**props, "paint_colour_data": "0001000000"}) is None
+    )
+    assert p.scheme_from_properties({"work_mode": "colour"}) is None
