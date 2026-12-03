@@ -120,3 +120,42 @@ def test_effects() -> None:
     )
     assert p.effect_from_properties({"work_mode": "colour"}) is None
     assert p.effect_from_properties({"work_mode": "scene", "fixed_scene_1": 99}) is None
+
+
+def test_music_mode_reports_strings() -> None:
+    # Captured from Front String 1 after switching to a music effect.
+    for payload, expected in (
+        (
+            '{"id":"3tqF80t4kz","ts":298,"code":"property_report","ack":0,'
+            '"data":{"properties":{"bright_value":"100"}}}',
+            {"bright_value": 100},
+        ),
+        (
+            '{"id":"dLF470zrLj","ts":298,"code":"property_report","ack":0,'
+            '"data":{"properties":{"sensitivity":"50"}}}',
+            {"sensitivity": 50},
+        ),
+    ):
+        msg = p.parse_message(payload)
+        assert msg is not None
+        assert msg.properties == expected
+
+
+def test_normalize_properties() -> None:
+    assert p.normalize_properties(
+        {
+            "switch_led": "true",
+            "isForward": "False",
+            "speed": " 80 ",
+            "bright_value": "bad",
+            "work_mode": "music",
+            "colour_data": "000003e803e8",
+        }
+    ) == {
+        "switch_led": True,
+        "isForward": False,
+        "speed": 80,
+        "bright_value": "bad",
+        "work_mode": "music",
+        "colour_data": "000003e803e8",
+    }

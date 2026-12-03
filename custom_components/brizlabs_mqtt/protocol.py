@@ -137,9 +137,42 @@ class Message:
 
     @property
     def properties(self) -> dict[str, Any]:
-        """Properties of a property_report, else an empty dict."""
+        """Properties of a property_report (normalized), else an empty dict."""
         props = self.data.get("properties")
-        return props if isinstance(props, dict) else {}
+        return normalize_properties(props) if isinstance(props, dict) else {}
+
+
+# Data points the lights sometimes report as strings. In music mode a set sends
+# {"bright_value": "100"} and {"sensitivity": "50"}.
+_INT_KEYS = frozenset(
+    {
+        BRIGHT_VALUE,
+        COUNTDOWN,
+        SENSITIVITY,
+        DEVICE_MUSIC,
+        FIXED_SCENE_1,
+        SPEED,
+        "fixed_scene_2",
+        "light_pixel",
+        "lightpixel_number_set",
+    }
+)
+_BOOL_KEYS = frozenset({SWITCH_LED, IS_FORWARD})
+
+
+def normalize_properties(props: dict[str, Any]) -> dict[str, Any]:
+    """Coerce numeric and boolean strings to the types the schema says."""
+    out: dict[str, Any] = {}
+    for key, value in props.items():
+        if key in _INT_KEYS and isinstance(value, str):
+            try:
+                value = int(value.strip())
+            except ValueError:
+                pass
+        elif key in _BOOL_KEYS and isinstance(value, str):
+            value = {"true": True, "false": False}.get(value.strip().lower(), value)
+        out[key] = value
+    return out
 
 
 def parse_message(payload: str | bytes) -> Message | None:

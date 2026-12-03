@@ -100,6 +100,18 @@ async def test_reports_update_state(hass: HomeAssistant, setup) -> None:
     assert hass.states.get(ENTITY).state == STATE_OFF
 
 
+async def test_string_values_in_reports(hass: HomeAssistant, setup) -> None:
+    # Music mode reports bright_value as a string.
+    async_fire_mqtt_message(
+        hass,
+        REPORT,
+        '{"id":"x","ts":1,"code":"property_report","ack":0,'
+        '"data":{"properties":{"switch_led":true,"bright_value":"100"}}}',
+    )
+    await hass.async_block_till_done()
+    assert hass.states.get(ENTITY).attributes[ATTR_BRIGHTNESS] == 255
+
+
 async def test_bad_payload_ignored(hass: HomeAssistant, setup) -> None:
     async_fire_mqtt_message(hass, REPORT, "garbage")
     async_fire_mqtt_message(hass, REPORT, _report(switch_led=True))
@@ -177,7 +189,7 @@ async def test_restore(
                 State(ENTITY, STATE_ON),
                 {
                     "switch_led": True,
-                    "bright_value": 100,
+                    "bright_value": "100",  # as music mode reports it
                     "work_mode": "scene",
                     "fixed_scene_1": 9,
                 },

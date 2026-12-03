@@ -87,7 +87,7 @@ class BrizLabsDevice:
     @callback
     def restore(self, properties: dict[str, Any]) -> None:
         """Seed state saved before a restart, without overwriting newer reports."""
-        for key, value in properties.items():
+        for key, value in protocol.normalize_properties(properties).items():
             self.properties.setdefault(key, value)
 
     async def async_set(self, properties: dict[str, Any]) -> None:
