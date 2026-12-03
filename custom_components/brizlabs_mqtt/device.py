@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from collections.abc import Callable
 from typing import Any
 
@@ -13,12 +14,19 @@ from . import protocol
 
 _LOGGER = logging.getLogger(__name__)
 
+# After a command that doesn't include switch_led, a set may answer with a
+# wrong {"switch_led": false} (seen after every isForward change, while lit).
+# Ignore a contradicting switch_led-only report for this long.
+SPURIOUS_SWITCH_WINDOW = 3.0
+
 
 class BrizLabsDevice:
     """State and messaging for one set.
 
     ``properties`` holds the last known value of each data point, from the
-    set's reports and from commands sent to it (the set echoes every command).
+    set's reports and from commands sent to it. A command that includes
+    switch_led is answered with a report of switch_led only; others may get no
+    answer, or the wrong switch_led (see SPURIOUS_SWITCH_WINDOW).
     """
 
     def __init__(self, hass: HomeAssistant, product_id: str, device_id: str) -> None:
@@ -29,6 +37,7 @@ class BrizLabsDevice:
         self.firmware: str | None = None
         self._listeners: list[Callable[[], None]] = []
         self._unsubscribe: CALLBACK_TYPE | None = None
+        self._ignore_switch_until = 0.0
 
     @property
     def report_topic(self) -> str:
@@ -73,8 +82,14 @@ class BrizLabsDevice:
             _LOGGER.debug("Ignoring unreadable message on %s", msg.topic)
             return
         if message.code == protocol.CODE_PROPERTY_REPORT:
-            if message.properties:
-                self.properties.update(message.properties)
+            props = message.properties
+            if self._is_spurious_switch_report(props):
+                _LOGGER.debug(
+                    "Ignoring %s from %s right after a command", props, self.device_id
+                )
+                return
+            if props:
+                self.properties.update(props)
                 self._notify()
         elif message.code == protocol.CODE_INFO:
             version = message.data.get("version")
@@ -83,6 +98,17 @@ class BrizLabsDevice:
                 self._notify()
         else:
             _LOGGER.debug("Unhandled %s message from %s", message.code, self.device_id)
+
+    def _is_spurious_switch_report(self, props: dict[str, Any]) -> bool:
+        """A lone switch_led report that contradicts state, just after a command."""
+        if time.monotonic() >= self._ignore_switch_until:
+            return False
+        if props.keys() != {protocol.SWITCH_LED}:
+            return False
+        if props[protocol.SWITCH_LED] == self.properties.get(protocol.SWITCH_LED):
+            return False
+        self._ignore_switch_until = 0.0  # only the first one
+        return True
 
     @callback
     def restore(self, properties: dict[str, Any]) -> None:
@@ -98,6 +124,11 @@ class BrizLabsDevice:
             self.issue_topic,
             protocol.build_property_set(properties),
             qos=1,
+        )
+        self._ignore_switch_until = (
+            0.0
+            if protocol.SWITCH_LED in properties
+            else time.monotonic() + SPURIOUS_SWITCH_WINDOW
         )
         self.properties.update(properties)
         self._notify()

@@ -126,6 +126,48 @@ async def test_scene_reverse(hass: HomeAssistant, setup) -> None:
     assert _sent(setup) == {"isForward": True}
 
 
+async def test_reverse_ignores_false_off_report(
+    hass: HomeAssistant, setup, freezer
+) -> None:
+    """Seen on the lights: after an isForward change a lit set reports off."""
+    async_fire_mqtt_message(hass, REPORT, _report(switch_led=True))
+    await hass.async_block_till_done()
+
+    await hass.services.async_call(
+        SWITCH_DOMAIN, SERVICE_TURN_ON, {ATTR_ENTITY_ID: REVERSE}, blocking=True
+    )
+    async_fire_mqtt_message(hass, REPORT, _report(switch_led=False))
+    await hass.async_block_till_done()
+    assert hass.states.get(LIGHT).state == STATE_ON
+
+    # Only the first one is ignored.
+    async_fire_mqtt_message(hass, REPORT, _report(switch_led=False))
+    await hass.async_block_till_done()
+    assert hass.states.get(LIGHT).state == STATE_OFF
+
+
+async def test_real_off_after_window(hass: HomeAssistant, setup, freezer) -> None:
+    """The off timer firing later is a real off."""
+    async_fire_mqtt_message(hass, REPORT, _report(switch_led=True))
+    await hass.async_block_till_done()
+    await _set_number(hass, TIMER, 1)
+
+    freezer.tick(60)
+    async_fire_mqtt_message(hass, REPORT, _report(switch_led=False))
+    await hass.async_block_till_done()
+    assert hass.states.get(LIGHT).state == STATE_OFF
+
+
+async def test_turn_off_report_not_ignored(hass: HomeAssistant, setup) -> None:
+    """Commands that include switch_led never suppress its report."""
+    await hass.services.async_call(
+        "light", "turn_on", {ATTR_ENTITY_ID: LIGHT}, blocking=True
+    )
+    async_fire_mqtt_message(hass, REPORT, _report(switch_led=False))
+    await hass.async_block_till_done()
+    assert hass.states.get(LIGHT).state == STATE_OFF
+
+
 async def _call(hass: HomeAssistant, service: str, **data) -> None:
     await hass.services.async_call(
         DOMAIN, service, {ATTR_ENTITY_ID: LIGHT, **data}, blocking=True
