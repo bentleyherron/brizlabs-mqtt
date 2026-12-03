@@ -1,4 +1,4 @@
-"""The Color scheme select."""
+"""The Scene and Color scheme selects."""
 
 import json
 
@@ -25,6 +25,7 @@ pytestmark = pytest.mark.parametrize("expected_lingering_timers", [True])
 
 LIGHT = "light.front_string_1"
 SCHEME = "select.front_string_1_color_scheme"
+SCENE = "select.front_string_1_scene"
 WHITE_RED = "00030000000000000003e8000003e803e8"
 
 
@@ -115,3 +116,32 @@ async def test_bad_option(hass: HomeAssistant, setup) -> None:
             {ATTR_ENTITY_ID: SCHEME, ATTR_OPTION: "Nope"},
             blocking=True,
         )
+
+
+async def test_select_scene(hass: HomeAssistant, setup) -> None:
+    state = hass.states.get(SCENE)
+    assert state.state == STATE_UNKNOWN
+    assert len(state.attributes["options"]) == 20
+
+    await hass.services.async_call(
+        SELECT_DOMAIN,
+        SERVICE_SELECT_OPTION,
+        {ATTR_ENTITY_ID: SCENE, ATTR_OPTION: "Stripe Flow"},
+        blocking=True,
+    )
+    assert _sent(setup) == {
+        "switch_led": True,
+        "work_mode": "scene",
+        "fixed_scene_1": 18,
+    }
+    assert hass.states.get(SCENE).state == "Stripe Flow"
+    assert hass.states.get(LIGHT).attributes["effect"] == "Stripe Flow"
+
+    await hass.services.async_call(
+        SELECT_DOMAIN,
+        SERVICE_SELECT_OPTION,
+        {ATTR_ENTITY_ID: SCHEME, ATTR_OPTION: "White/Red"},
+        blocking=True,
+    )
+    assert hass.states.get(SCENE).state == STATE_UNKNOWN
+    assert hass.states.get(SCHEME).state == "White/Red"

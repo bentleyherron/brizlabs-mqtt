@@ -1,6 +1,9 @@
 {
   "entity": {
     "select": {
+      "scene": {
+        "default": "mdi:animation-play"
+      },
       "color_scheme": {
         "default": "mdi:palette"
       }

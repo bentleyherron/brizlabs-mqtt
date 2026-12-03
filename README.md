@@ -28,7 +28,10 @@ any login. Use a separate broker for them, bridged to Home Assistant's broker fo
 - **Discovery:** when a set reports over MQTT, Home Assistant offers to add it. You can
   also add one by its product and device IDs (from the topic).
 - **Light:** on/off, brightness, colour, and effects for the 20 scenes and 8 music modes
-  (shown as "Music: …").
+  (shown as "Music: …"). Scene names match the BrizLabs app.
+- **Scene** dropdown: the app's 20 animated scenes.
+- **Color scheme** dropdown: the app's 26 static multicolour schemes (Control → Schemes),
+  named by their colours, e.g. "White/Red".
 - **Controls** (configuration entities): Scene speed (0–100), Scene reverse, Music
   sensitivity (0–100), and Off timer (minutes; 0 cancels).
 - **Firmware version** on the device page, from the message a set sends when it boots.

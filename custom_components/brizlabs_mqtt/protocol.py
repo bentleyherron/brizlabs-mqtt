@@ -55,26 +55,26 @@ MODE_MUSIC = "music"
 
 # fixed_scene_1 values, as named in the BrizLabs app.
 SCENES: dict[int, str] = {
-    1: "White Flowing",
+    1: "Dual Flowing",
     2: "Filling",
     3: "Flash",
     4: "Chasing",
-    5: "Open & Close",
+    5: "UpDown",
     6: "Flowing",
     7: "White Flash",
     8: "Pile Up",
     9: "Rainbow",
     10: "Twinkle",
-    11: "Colorful Gradient",
-    12: "Colorful Breath",
-    13: "Interlaced Flashing",
-    14: "Bicolor Alternation",
+    11: "Gradient",
+    12: "Breath",
+    13: "Alternate Flashing",
+    14: "Alternate Flowing",
     15: "Random Flash",
-    16: "Sparks",
-    17: "Random Frequency",
-    18: "Running",
+    16: "Sparkle",
+    17: "Random Flow",
+    18: "Stripe Flow",
     19: "Wave",
-    20: "Colorful Chasing",
+    20: "Color Chasing",
 }
 
 # device_music values. Shown with a "Music: " prefix so they can't clash with
@@ -252,6 +252,24 @@ def decode_colour(colour_data: str) -> tuple[float, float] | None:
 # Effects: the 20 scenes and the 8 music modes.
 
 EFFECT_LIST: list[str] = [*SCENES.values(), *(MUSIC_PREFIX + n for n in MUSIC.values())]
+
+
+SCENE_LIST: list[str] = list(SCENES.values())
+
+
+def scene_to_properties(scene: str) -> dict[str, Any] | None:
+    """Properties that start a scene; None if the name is unknown."""
+    for number, name in SCENES.items():
+        if scene == name:
+            return {WORK_MODE: MODE_SCENE, FIXED_SCENE_1: number}
+    return None
+
+
+def scene_from_properties(props: dict[str, Any]) -> str | None:
+    """The running scene's name, or None when no scene is running."""
+    if props.get(WORK_MODE) != MODE_SCENE:
+        return None
+    return SCENES.get(props.get(FIXED_SCENE_1))  # type: ignore[arg-type]
 
 
 def effect_to_properties(effect: str) -> dict[str, Any] | None:

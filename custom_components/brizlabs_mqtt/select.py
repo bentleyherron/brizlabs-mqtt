@@ -1,4 +1,4 @@
-"""Select entity: the app's static colour schemes."""
+"""Select entities: the app's scenes and static colour schemes."""
 
 from __future__ import annotations
 
@@ -17,7 +17,13 @@ async def async_setup_entry(
     entry: BrizLabsConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    async_add_entities([BrizLabsColorScheme(entry.runtime_data, entry.title)])
+    device = entry.runtime_data
+    async_add_entities(
+        [
+            BrizLabsScene(device, entry.title),
+            BrizLabsColorScheme(device, entry.title),
+        ]
+    )
 
 
 class BrizLabsColorScheme(BrizLabsEntity, SelectEntity):
@@ -43,3 +49,22 @@ class BrizLabsColorScheme(BrizLabsEntity, SelectEntity):
                 protocol.PAINT_COLOUR_DATA: data,
             }
         )
+
+
+class BrizLabsScene(BrizLabsEntity, SelectEntity):
+    """An animated scene. Unknown while a colour, scheme or music mode shows."""
+
+    _attr_translation_key = "scene"
+    _attr_options = protocol.SCENE_LIST
+
+    def __init__(self, device: BrizLabsDevice, name: str) -> None:
+        super().__init__(device, name, "scene")
+
+    @property
+    def current_option(self) -> str | None:
+        return protocol.scene_from_properties(self.device.properties)
+
+    async def async_select_option(self, option: str) -> None:
+        if (props := protocol.scene_to_properties(option)) is None:
+            raise ServiceValidationError(f"Unknown scene: {option}")
+        await self.device.async_set({protocol.SWITCH_LED: True, **props})

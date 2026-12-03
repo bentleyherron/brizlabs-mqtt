@@ -43,6 +43,9 @@
       }
     },
     "select": {
+      "scene": {
+        "name": "Scene"
+      },
       "color_scheme": {
         "name": "Color scheme"
       }

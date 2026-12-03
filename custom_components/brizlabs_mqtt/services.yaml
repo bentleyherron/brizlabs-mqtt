@@ -15,26 +15,26 @@ set_scene_colors:
       selector:
         select:
           options:
-            - White Flowing
+            - Dual Flowing
             - Filling
             - Flash
             - Chasing
-            - Open & Close
+            - UpDown
             - Flowing
             - White Flash
             - Pile Up
             - Rainbow
             - Twinkle
-            - Colorful Gradient
-            - Colorful Breath
-            - Interlaced Flashing
-            - Bicolor Alternation
+            - Gradient
+            - Breath
+            - Alternate Flashing
+            - Alternate Flowing
             - Random Flash
-            - Sparks
-            - Random Frequency
-            - Running
+            - Sparkle
+            - Random Flow
+            - Stripe Flow
             - Wave
-            - Colorful Chasing
+            - Color Chasing
 
 set_properties:
   target:
