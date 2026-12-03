@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Add a BrizLabs light set",
-        "description": "Find the IDs in the set's MQTT topic: rlink/v2/<product ID>/<device ID>/report.",
+        "description": "Find the IDs in the set's MQTT topic, `rlink/v2/PRODUCT_ID/DEVICE_ID/report`.",
         "data": {
           "product_id": "Product ID",
           "device_id": "Device ID",
