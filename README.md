@@ -69,11 +69,41 @@ data:
 - **Availability:** the lights send no heartbeat or "offline" message, so a set that loses
   power still shows its last state.
 
+## Local broker
+
+[DEPLOY.md](DEPLOY.md) walks through the whole setup step by step, with checks. It's
+written so you can point an AI agent at it to help with the deployment.
+
+The lights only talk to the broker their firmware names, `mqtt.brizlabs.com`, and sign in
+with a password that changes. To bring them local you need three things:
+
+1. **An open broker for the lights.** `broker/` has a Docker Compose file for one: Mosquitto
+   that accepts any login and bridges only the `rlink/#` topics to Home Assistant's broker.
+
+   ```bash
+   cd broker
+   cp .env.example .env    # set HA_MQTT_HOST, HA_MQTT_USER, HA_MQTT_PASSWORD
+   docker compose up -d
+   ```
+
+   Create the bridge login on Home Assistant's broker first. The container refuses to
+   bridge `#`, which would expose all of Home Assistant's MQTT traffic.
+2. **A DNS rewrite** of `mqtt.brizlabs.com` to the broker's IP, for the lights' IPs only
+   (AdGuard Home, Pi-hole, or your router). Give the lights DHCP reservations first.
+3. **A firewall rule** that lets only the lights' IPs reach the broker on TCP 1883, since
+   it checks no logins.
+
+Power-cycle the lights. They connect to the local broker, and Home Assistant offers to add
+each one. The BrizLabs app and cloud stop reaching them; Bluetooth control in the app
+still works.
+
 ## Installation
 
-This repository is private, so HACS can't fetch it. To install, copy
-`custom_components/brizlabs_mqtt` into your Home Assistant `config/custom_components/`
-folder and restart.
+With HACS: add this repository as a custom repository (type Integration), install
+**BrizLabs MQTT**, and restart Home Assistant.
+
+Or copy `custom_components/brizlabs_mqtt` into your Home Assistant
+`config/custom_components/` folder and restart.
 
 ## Development
 

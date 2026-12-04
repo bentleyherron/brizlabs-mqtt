@@ -1,0 +1,26 @@
+# Open Mosquitto broker for the lights, bridged to Home Assistant's broker for
+# the lights' topics only. See README.md, "Local broker".
+name: brizlabs-mqtt-broker
+
+services:
+  iot-mqtt:
+    image: eclipse-mosquitto:2
+    container_name: iot-mqtt
+    entrypoint: ["/bin/sh", "/mosquitto/start.sh"]
+    environment:
+      - TZ=${TZ:-UTC}
+      - HA_MQTT_HOST=${HA_MQTT_HOST}
+      - HA_MQTT_USER=${HA_MQTT_USER}
+      - HA_MQTT_PASSWORD=${HA_MQTT_PASSWORD}
+      - BRIDGE_TOPICS=${BRIDGE_TOPICS:-rlink/#}
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./start.sh:/mosquitto/start.sh:ro
+    ports:
+      - "1883:1883"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
