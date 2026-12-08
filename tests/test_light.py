@@ -46,12 +46,12 @@ async def test_reports_set_the_state(hass: HomeAssistant, client) -> None:
     assert state.attributes[ATTR_EFFECT] == EFFECT_OFF
 
     await receive(hass, report(**RAINBOW_SCENE))
-    assert hass.states.get(LIGHT).attributes[ATTR_EFFECT] == "Rainbow"
+    assert hass.states.get(LIGHT).attributes[ATTR_EFFECT] == "rainbow"
 
     # In music mode a set reports numbers as strings.
     await receive(hass, report(work_mode="music", device_music="3", bright_value="100"))
     state = hass.states.get(LIGHT)
-    assert state.attributes[ATTR_EFFECT] == "Music: Energy"
+    assert state.attributes[ATTR_EFFECT] == "music_energy"
     assert state.attributes[ATTR_BRIGHTNESS] == 255
 
     await receive(hass, report(switch_led=False))
@@ -74,15 +74,15 @@ async def test_brightness_and_color(hass: HomeAssistant, client) -> None:
 
 
 async def test_effects(hass: HomeAssistant, client) -> None:
-    await turn_on(hass, effect="Chasing")
+    await turn_on(hass, effect="chasing")
     assert sent(client) == {
         "switch_led": True,
         "work_mode": "scene",
         "fixed_scene_1": 4,
     }
-    assert hass.states.get(LIGHT).attributes[ATTR_EFFECT] == "Chasing"
+    assert hass.states.get(LIGHT).attributes[ATTR_EFFECT] == "chasing"
 
-    await turn_on(hass, effect="Music: Energy")
+    await turn_on(hass, effect="music_energy")
     assert sent(client) == {"switch_led": True, **ENERGY_MUSIC}
 
     await turn_on(hass, effect=EFFECT_OFF)

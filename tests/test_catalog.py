@@ -1,5 +1,6 @@
 """Scenes, music modes, schemes and colors, and their encodings."""
 
+import json
 from pathlib import Path
 
 import pytest
@@ -65,10 +66,10 @@ def test_encode_scene_colors() -> None:
 @pytest.mark.parametrize(
     ("choices", "count", "name", "properties"),
     [
-        (catalog.SCENES, 20, "Chasing", CHASING),
-        (catalog.MUSIC_MODES, 8, "Music: Energy", ENERGY_MUSIC),
-        (catalog.SCHEMES, 26, "White/Red", WHITE_RED),
-        (catalog.COLORS, 9, "Blue", BLUE),
+        (catalog.SCENES, 20, "chasing", CHASING),
+        (catalog.MUSIC_MODES, 8, "music_energy", ENERGY_MUSIC),
+        (catalog.SCHEMES, 26, "white_red", WHITE_RED),
+        (catalog.COLORS, 9, "blue", BLUE),
     ],
 )
 def test_choices(
@@ -85,32 +86,46 @@ def test_choices(
         assert choices.name_from_properties(unnamed) is None
 
 
+def test_translations_name_every_choice() -> None:
+    package = Path(catalog.__file__).parent
+    entity = json.loads((package / "translations/en.json").read_text())["entity"]
+    effects = entity["light"]["string_lights"]["state_attributes"]["effect"]["state"]
+    assert list(effects) == catalog.SCENES.names + catalog.MUSIC_MODES.names
+    for select, choices in (
+        ("scene", catalog.SCENES),
+        ("color_scheme", catalog.SCHEMES),
+        ("color", catalog.COLORS),
+    ):
+        assert list(entity["select"][select]["state"]) == choices.names
+
+
 def test_the_scene_service_offers_every_scene() -> None:
+    package = Path(catalog.__file__).parent
+    translations = json.loads((package / "translations/en.json").read_text())
+    assert list(translations["selector"]["scene"]["options"]) == catalog.SCENES.names
     # services.yaml can't read the catalog.
-    services = Path(catalog.__file__).with_name("services.yaml").read_text()
+    services = (package / "services.yaml").read_text().splitlines()
     offered = [
-        line.strip("- ")
-        for line in services.splitlines()
-        if line.startswith("            - ")
+        line.strip("- ") for line in services if line.startswith("            - ")
     ]
     assert offered == catalog.SCENES.names
 
 
 def test_values_are_matched_loosely() -> None:
     upper = {**WHITE_RED, "paint_colour_data": WHITE_RED_DATA.upper()}
-    assert catalog.SCHEMES.name_from_properties(upper) == "White/Red"
+    assert catalog.SCHEMES.name_from_properties(upper) == "white_red"
     # A color is the same color at any brightness.
     dim = {**BLUE, "colour_data": "00f003e80064"}
-    assert catalog.COLORS.name_from_properties(dim) == "Blue"
+    assert catalog.COLORS.name_from_properties(dim) == "blue"
 
 
 @pytest.mark.parametrize(
     ("properties", "scheme"),
     [
-        (WHITE_RED, "White/Red"),
+        (WHITE_RED, "white_red"),
         (BLUE, None),
         # A scene shows a scheme when it has that scheme's colors.
-        ({**CHASING, "fixed_scene_3": "FFFFFF,FF0000"}, "White/Red"),
+        ({**CHASING, "fixed_scene_3": "FFFFFF,FF0000"}, "white_red"),
         ({**CHASING, "fixed_scene_3": "ffffff"}, None),
         ({**CHASING, "paint_colour_data": WHITE_RED_DATA}, None),
         ({}, None),

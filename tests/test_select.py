@@ -42,29 +42,29 @@ async def test_options(
 
 
 async def test_select_scene(hass: HomeAssistant, client) -> None:
-    await select(hass, SCENE, "Stripe Flow")
+    await select(hass, SCENE, "stripe_flow")
     assert sent(client) == {
         "switch_led": True,
         "work_mode": "scene",
         "fixed_scene_1": 18,
     }
-    assert hass.states.get(SCENE).state == "Stripe Flow"
-    assert hass.states.get(LIGHT).attributes[ATTR_EFFECT] == "Stripe Flow"
+    assert hass.states.get(SCENE).state == "stripe_flow"
+    assert hass.states.get(LIGHT).attributes[ATTR_EFFECT] == "stripe_flow"
 
 
 async def test_select_scheme(hass: HomeAssistant, client) -> None:
-    await select(hass, SCHEME, "White/Red")
+    await select(hass, SCHEME, "white_red")
     assert sent(client) == {"switch_led": True, **WHITE_RED}
-    assert hass.states.get(SCHEME).state == "White/Red"
+    assert hass.states.get(SCHEME).state == "white_red"
     light = hass.states.get(LIGHT)
     assert light.state == STATE_ON
     assert light.attributes[ATTR_EFFECT] == EFFECT_OFF
 
 
 async def test_select_color(hass: HomeAssistant, client) -> None:
-    await select(hass, COLOR, "Blue")
+    await select(hass, COLOR, "blue")
     assert sent(client) == {"switch_led": True, **BLUE}
-    assert hass.states.get(COLOR).state == "Blue"
+    assert hass.states.get(COLOR).state == "blue"
     assert hass.states.get(LIGHT).attributes[ATTR_HS_COLOR] == (240, 100)
 
     # A color with no name.
@@ -75,19 +75,19 @@ async def test_select_color(hass: HomeAssistant, client) -> None:
 async def test_a_color_and_a_scheme_replace_each_other(
     hass: HomeAssistant, client
 ) -> None:
-    await select(hass, SCHEME, "Blue/Green")
-    await select(hass, COLOR, "Blue")
+    await select(hass, SCHEME, "blue_green")
+    await select(hass, COLOR, "blue")
     assert hass.states.get(SCHEME).state == STATE_UNKNOWN
 
-    await select(hass, SCHEME, "Blue/Green")
+    await select(hass, SCHEME, "blue_green")
     assert hass.states.get(COLOR).state == STATE_UNKNOWN
 
 
 async def test_a_scene_takes_the_colors_of_the_scheme(
     hass: HomeAssistant, client
 ) -> None:
-    await select(hass, SCHEME, "White/Red")
-    await select(hass, SCENE, "Wave")
+    await select(hass, SCHEME, "white_red")
+    await select(hass, SCENE, "wave")
     assert sent(client) == {
         "switch_led": True,
         "work_mode": "scene",
@@ -95,18 +95,18 @@ async def test_a_scene_takes_the_colors_of_the_scheme(
         "fixed_scene_3": "ffffff,ff0000",
     }
     # The scheme stays selected, as the scene's colors.
-    assert hass.states.get(SCHEME).state == "White/Red"
+    assert hass.states.get(SCHEME).state == "white_red"
 
     # Selecting it again ends the scene.
-    await select(hass, SCHEME, "White/Red")
+    await select(hass, SCHEME, "white_red")
     assert hass.states.get(SCENE).state == STATE_UNKNOWN
-    assert hass.states.get(SCHEME).state == "White/Red"
+    assert hass.states.get(SCHEME).state == "white_red"
 
 
 async def test_a_scene_in_other_colors_shows_no_scheme(
     hass: HomeAssistant, client
 ) -> None:
-    await select(hass, SCHEME, "Rainbow")
+    await select(hass, SCHEME, "rainbow")
     await receive(
         hass, report(work_mode="scene", fixed_scene_1=4, fixed_scene_3="ff0000")
     )

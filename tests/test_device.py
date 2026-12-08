@@ -66,7 +66,7 @@ async def test_state_outlasts_a_restart(
 
     state = hass.states.get(LIGHT)
     assert state.state == STATE_ON
-    assert state.attributes[ATTR_EFFECT] == "Rainbow"
+    assert state.attributes[ATTR_EFFECT] == "rainbow"
     assert state.attributes[ATTR_BRIGHTNESS] == 255
     assert hass.states.get(SPEED).state == "80.0"
 

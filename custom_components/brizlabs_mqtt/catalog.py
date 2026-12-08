@@ -1,6 +1,7 @@
-"""What a set can show, by the names the BrizLabs app uses.
+"""What a set can show, by name.
 
-No Home Assistant imports.
+The names are keys; translations/en.json has them as the BrizLabs app shows
+them. No Home Assistant imports.
 """
 
 from __future__ import annotations
@@ -127,26 +128,26 @@ SCENES = Choices(
     mode=MODE_SCENE,
     data_point=FIXED_SCENE_1,
     values={
-        "Dual Flowing": 1,
-        "Filling": 2,
-        "Flash": 3,
-        "Chasing": 4,
-        "UpDown": 5,
-        "Flowing": 6,
-        "White Flash": 7,
-        "Pile Up": 8,
-        "Rainbow": 9,
-        "Twinkle": 10,
-        "Gradient": 11,
-        "Breath": 12,
-        "Alternate Flashing": 13,
-        "Alternate Flowing": 14,
-        "Random Flash": 15,
-        "Sparkle": 16,
-        "Random Flow": 17,
-        "Stripe Flow": 18,
-        "Wave": 19,
-        "Color Chasing": 20,
+        "dual_flowing": 1,
+        "filling": 2,
+        "flash": 3,
+        "chasing": 4,
+        "updown": 5,
+        "flowing": 6,
+        "white_flash": 7,
+        "pile_up": 8,
+        "rainbow": 9,
+        "twinkle": 10,
+        "gradient": 11,
+        "breath": 12,
+        "alternate_flashing": 13,
+        "alternate_flowing": 14,
+        "random_flash": 15,
+        "sparkle": 16,
+        "random_flow": 17,
+        "stripe_flow": 18,
+        "wave": 19,
+        "color_chasing": 20,
     },
 )
 
@@ -155,27 +156,27 @@ MUSIC_MODES = Choices(
     mode=MODE_MUSIC,
     data_point=DEVICE_MUSIC,
     values={
-        "Music: Rock & Roll": 0,
-        "Music: Jazz": 1,
-        "Music: Classical": 2,
-        "Music: Energy": 3,
-        "Music: Roll": 4,
-        "Music: Pop": 5,
-        "Music: Rock": 6,
-        "Music: Kpop": 7,
+        "music_rock_and_roll": 0,
+        "music_jazz": 1,
+        "music_classical": 2,
+        "music_energy": 3,
+        "music_roll": 4,
+        "music_pop": 5,
+        "music_rock": 6,
+        "music_kpop": 7,
     },
 )
 
 _COLOR_NAMES = {
-    "ff0000": "Red",
-    "ff8000": "Orange",
-    "ffff00": "Yellow",
-    "00ff00": "Green",
-    "00ffff": "Cyan",
-    "0000ff": "Blue",
-    "cc00ff": "Purple",
-    "ffffff": "White",
-    "ff19a3": "Pink",
+    "ff0000": "red",
+    "ff8000": "orange",
+    "ffff00": "yellow",
+    "00ff00": "green",
+    "00ffff": "cyan",
+    "0000ff": "blue",
+    "cc00ff": "purple",
+    "ffffff": "white",
+    "ff19a3": "pink",
 }
 
 _RAINBOW = ("ff0000", "ff8000", "ffff00", "00ff00", "00ffff", "0000ff", "cc00ff")
@@ -223,8 +224,8 @@ def _color_data(rgb_hex: str) -> str:
 
 def _scheme_name(colors: tuple[str, ...]) -> str:
     if colors == _RAINBOW:
-        return "Rainbow"
-    return "/".join(_COLOR_NAMES[color] for color in colors)
+        return "rainbow"
+    return "_".join(_COLOR_NAMES[color] for color in colors)
 
 
 SCHEMES = Choices(
