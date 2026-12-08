@@ -407,6 +407,13 @@ SCHEMES: dict[str, str] = {
 SCHEME_LIST: list[str] = list(SCHEMES)
 
 
+def scheme_to_properties(scheme: str) -> dict[str, Any] | None:
+    """Properties that show a color scheme; None if the name is unknown."""
+    if (data := SCHEMES.get(scheme)) is None:
+        return None
+    return {WORK_MODE: MODE_COLOUR, PAINT_COLOUR_DATA: data}
+
+
 def scheme_from_properties(props: dict[str, Any]) -> str | None:
     """The showing scheme's name, or None if no known scheme is showing."""
     if props.get(WORK_MODE) != MODE_COLOUR:

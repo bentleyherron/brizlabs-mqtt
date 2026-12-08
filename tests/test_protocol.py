@@ -195,6 +195,14 @@ def test_schemes() -> None:
     assert p.SCHEMES["White/Pink"].endswith("0144038603e8")
 
 
+def test_scheme_to_properties() -> None:
+    assert p.scheme_to_properties("White/Red") == {
+        "work_mode": "colour",
+        "paint_colour_data": p.SCHEMES["White/Red"],
+    }
+    assert p.scheme_to_properties("Plaid") is None
+
+
 def test_scheme_from_properties() -> None:
     data = p.SCHEMES["Blue/Green"]
     props = {"work_mode": "colour", "paint_colour_data": data.upper()}
