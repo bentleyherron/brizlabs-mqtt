@@ -1,87 +1,45 @@
 # BrizLabs MQTT
 
-> A maintained fork of [mjmcg/brizlabs-mqtt](https://github.com/mjmcg/brizlabs-mqtt), the original project by Matt McGarry (@mjmcg). Report problems with this fork [here](https://github.com/bentleyherron/brizlabs-mqtt/issues).
+Control BrizLabs RY smart string lights from Home Assistant over your own network: no
+cloud, no Bluetooth.
 
-A Home Assistant integration for BrizLabs RY smart string lights, controlled over
-**local MQTT** with no cloud and no Bluetooth.
+> A maintained fork of [mjmcg/brizlabs-mqtt](https://github.com/mjmcg/brizlabs-mqtt), the
+> original project by Matt McGarry (@mjmcg). Report problems with this fork
+> [here](https://github.com/bentleyherron/brizlabs-mqtt/issues).
 
-> Status: early. This fork is tested on one set (firmware 0.3.4); the original is in use on three.
+> Status: early. This fork is tested on one set (firmware 0.3.4); the original is in use
+> on three.
 
-## How it works
+## What you get
 
-The lights run the white-label "Rino" IoT firmware. They connect to a cloud MQTT broker
-(`mqtt.brizlabs.com`, plain MQTT on port 1883) and talk on these topics:
+- **A light** with on/off, brightness, color and effects: the app's 20 scenes and 8 music
+  modes.
+- **Three dropdowns:**
+  - **Scene:** the 20 animated scenes, named as in the BrizLabs app.
+  - **Color scheme:** the app's 26 multicolor schemes (Control → Schemes), named by their
+    colors, like "White/Red".
+  - **Color:** the nine single colors those schemes are built from.
+- **Controls:** Scene speed, Scene reverse, Music sensitivity, and an Off timer in
+  minutes.
+- **Discovery:** when a set is heard from, Home Assistant offers to add it.
+- **The firmware version** on the device page.
 
-| Topic | Direction |
-|---|---|
-| `rlink/v2/<productId>/<deviceId>/report` | light → broker (state reports) |
-| `rlink/v2/<productId>/<deviceId>/issue` | broker → light (commands) |
+A scene picked while a scheme shows runs in that scheme's colors, and the scheme stays
+selected.
 
-If you point that hostname at your own broker with a DNS rewrite, the lights connect locally.
-This integration then uses Home Assistant's MQTT integration to read reports and send
-commands. It has no MQTT client of its own.
+## What you need
 
-The lights sign in with a password that changes, so the broker they connect to has to accept
-any login. Use a separate broker for them, bridged to Home Assistant's broker for the
-`rlink/#` topics only. Don't open Home Assistant's own broker to anonymous clients.
+- Home Assistant 2026.10 or later, with its MQTT integration set up.
+- A machine that can run a second, small MQTT broker in Docker. It can be the one that
+  runs Home Assistant's broker, but not the same broker.
+- A DNS server you control (AdGuard Home, Pi-hole or your router).
 
-## Features
+Once the lights are moved, the BrizLabs app and cloud no longer reach them. Bluetooth
+control in the app may stop too: it did on a set with firmware 0.3.4.
 
-- **Discovery:** when a set reports over MQTT, Home Assistant offers to add it. You can
-  also add one by its product and device IDs (from the topic).
-- **Light:** on/off, brightness, colour, and effects for the 20 scenes and 8 music modes
-  (shown as "Music: …"). Scene names match the BrizLabs app.
-- **Scene** dropdown: the app's 20 animated scenes. A scene picked while a scheme shows
-  takes that scheme's colors.
-- **Color scheme** dropdown: the app's 26 static multicolour schemes (Control → Schemes),
-  named by their colours, e.g. "White/Red".
-- **Color** dropdown: the nine single colors those schemes are built from, by name.
-- **Controls** (configuration entities): Scene speed (0–100), Scene reverse, Music
-  sensitivity (0–100), and Off timer (minutes; 0 cancels).
-- **Firmware version** on the device page, from the message a set sends when it boots.
+## Set it up
 
-### Services
-
-`brizlabs_mqtt.set_scene_colors` sets the colours scenes use, and can switch scene at the
-same time:
-
-```yaml
-action: brizlabs_mqtt.set_scene_colors
-target:
-  entity_id: light.front_string_1
-data:
-  colors: ["ff0000", "00ff00", [0, 0, 255]]
-  scene: Chasing
-```
-
-`brizlabs_mqtt.set_properties` sends raw data point values, for anything the entities don't
-cover:
-
-```yaml
-action: brizlabs_mqtt.set_properties
-target:
-  entity_id: light.front_string_1
-data:
-  properties: {speed: 80, isForward: false}
-```
-
-## Limits
-
-- **State after a restart:** the lights can't be asked for their state, so the integration
-  restores the last known state and updates it from each report. A change made with the
-  set's button or over Bluetooth only shows up after the next report.
-- **Availability:** the lights send no heartbeat or "offline" message, so a set that loses
-  power still shows its last state.
-- **Switching on:** a set told to switch on restarts its stock pattern, so turning the
-  light on or changing its brightness sends what it was showing as well.
-- **After a reboot:** a set comes back on its stock pattern. The integration switches it
-  on again with its last color or scheme, or the scene picked from one; anything else it
-  knew reads as unknown.
-
-## Local broker
-
-[DEPLOY.md](DEPLOY.md) walks through the whole setup step by step, with checks. It's
-written so you can point an AI agent at it to help with the deployment.
+### 1. Bring the lights onto your network
 
 The lights only talk to the broker their firmware names, `mqtt.brizlabs.com`, and sign in
 with a password that changes. To bring them local you need three things:
@@ -98,15 +56,16 @@ with a password that changes. To bring them local you need three things:
    Create the bridge login on Home Assistant's broker first. The container refuses to
    bridge `#`, which would expose all of Home Assistant's MQTT traffic.
 2. **A DNS rewrite** of `mqtt.brizlabs.com` to the broker's IP, for the lights' IPs only
-   (AdGuard Home, Pi-hole, or your router). Give the lights DHCP reservations first.
+   if your DNS server can. Give the lights DHCP reservations first.
 3. **A firewall rule** that lets only the lights' IPs reach the broker on TCP 1883, since
    it checks no logins.
 
-Power-cycle the lights. They connect to the local broker, and Home Assistant offers to add
-each one. The BrizLabs app and cloud stop reaching them. Bluetooth control in the app
-may stop too: it did on a set with firmware 0.3.4.
+Then power-cycle the lights.
 
-## Installation
+[DEPLOY.md](DEPLOY.md) walks through all of this step by step, with a check after each
+step. It's written so you can point an AI agent at it to help.
+
+### 2. Install the integration
 
 With the Marketplace (Home Assistant 2026.11 and later) or HACS: add
 `bentleyherron/brizlabs-mqtt` as a custom repository (type Integration), install
@@ -115,13 +74,91 @@ With the Marketplace (Home Assistant 2026.11 and later) or HACS: add
 Or copy `custom_components/brizlabs_mqtt` into your Home Assistant
 `config/custom_components/` folder and restart.
 
+### 3. Add the lights
+
+Home Assistant offers to add each set the first time it hears from it, usually when the
+set powers on. To add one by hand, go to **Settings → Devices & services → Add
+integration → BrizLabs MQTT** and enter the two IDs from its MQTT topic,
+`rlink/v2/<product ID>/<device ID>/report`.
+
+## Use it in automations
+
+Automations and service calls name a scene, scheme, color or effect by its key: the name
+in lower case, with `_` for spaces and `/`. "Alternate Flowing" is `alternate_flowing`,
+"Red/Green" is `red_green`, "Music: Rock & Roll" is `music_rock_and_roll`.
+
+```yaml
+action: select.select_option
+target:
+  entity_id: select.front_string_1_color_scheme
+data:
+  option: red_green
+```
+
+`brizlabs_mqtt.set_scene_colors` sets the colors scenes run in, and can switch scene at
+the same time:
+
+```yaml
+action: brizlabs_mqtt.set_scene_colors
+target:
+  entity_id: light.front_string_1
+data:
+  colors: ["ff0000", "00ff00", [0, 0, 255]]
+  scene: chasing
+```
+
+`brizlabs_mqtt.set_properties` sends raw data point values, for anything the entities
+don't cover:
+
+```yaml
+action: brizlabs_mqtt.set_properties
+target:
+  entity_id: light.front_string_1
+data:
+  properties: {speed: 80, isForward: false}
+```
+
+## Limits
+
+A set can't be asked for its state. It reports only whether it is on, its scene and that
+scene's colors, and it sends no heartbeat. So:
+
+- **Entities show what Home Assistant last sent or heard.** They are right as long as
+  changes are made in Home Assistant. A press of the set's own button is not seen.
+- **Unknown until first set:** Scene speed, Music sensitivity and Off timer. Scene reverse
+  reads as off until it is switched on.
+- **A set that loses power still shows its last state.** When it comes back, the
+  integration switches it on again with its last color or scheme, or the scene picked
+  from one, and its scene speed and direction. Music modes are not restored.
+- **Home Assistant restarts** keep the last known state.
+
+## How it works
+
+The lights run the white-label "Rino" IoT firmware. They connect to an MQTT broker at
+`mqtt.brizlabs.com` (plain MQTT on port 1883) and talk on these topics:
+
+| Topic | Direction |
+|---|---|
+| `rlink/v2/<productId>/<deviceId>/report` | light → broker (state reports) |
+| `rlink/v2/<productId>/<deviceId>/issue` | broker → light (commands) |
+
+With that hostname pointed at your own broker, the lights connect locally. The integration
+reads their reports and sends commands through Home Assistant's MQTT integration; it has
+no MQTT client of its own.
+
+The broker the lights connect to has to accept any login, because theirs changes. That is
+why it is a separate broker, bridged to Home Assistant's for the `rlink/#` topics only.
+Don't open Home Assistant's own broker to anonymous clients.
+
 ## Development
 
 ```bash
 uv venv --python 3.14 && source .venv/bin/activate
 uv pip install -r requirements_test.txt
-pytest
+ruff check . && ruff format --check . && mypy && pytest
 ```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
