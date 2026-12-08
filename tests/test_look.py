@@ -73,8 +73,10 @@ def test_complete_properties(properties: dict, known: dict, completed: dict) -> 
 
 
 def test_kept_through_reboot() -> None:
-    known = {**ON, **BLUE, "bright_value": 40, "speed": 0, "isForward": False}
+    known = {**ON, **BLUE, "bright_value": 40, "countdown": 60}
     assert look.kept_through_reboot(known) == ON
+    settings = {"speed": 0, "isForward": False}
+    assert look.kept_through_reboot({**known, **settings}) == {**ON, **settings}
     assert look.kept_through_reboot(BLUE) == {}
 
 
@@ -89,6 +91,12 @@ def test_kept_through_reboot() -> None:
         ({**ON, **CHASING_IN_RED}, []),
         ({**ON, **BLUE, **CHASING}, []),
         ({**ON, **ENERGY_MUSIC}, []),
+        # The scene settings come last, whatever the look.
+        (
+            {**ON, **BLUE, "speed": 0, "isForward": False},
+            [{**ON, **BLUE}, {"speed": 0, "isForward": False}],
+        ),
+        ({**ON, "speed": 80}, [{"speed": 80}]),
         # A set that is off, or not known to be on, is left alone.
         ({"switch_led": False, **BLUE, "speed": 80}, []),
         ({**BLUE, "speed": 80}, []),

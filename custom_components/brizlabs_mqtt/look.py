@@ -15,13 +15,19 @@ from . import catalog
 from .protocol import (
     BRIGHT_VALUE,
     FIXED_SCENE_3,
+    IS_FORWARD,
     MODE_COLOR,
     MODE_SCENE,
+    SPEED,
     SWITCH_LED,
     WORK_MODE,
 )
 
 type Properties = dict[str, Any]
+
+# How scenes play. A set never reports these, and they are no part of a look:
+# they carry over from one scene to the next.
+_SCENE_SETTINGS = (SPEED, IS_FORWARD)
 
 
 def merged(known: Properties, properties: Properties) -> Properties:
@@ -54,6 +60,10 @@ def look_from_properties(known: Properties) -> Properties:
     return _look(known, known.get(WORK_MODE))
 
 
+def scene_settings_from_properties(known: Properties) -> Properties:
+    return {key: known[key] for key in _SCENE_SETTINGS if key in known}
+
+
 def complete_properties(properties: Properties, known: Properties) -> Properties:
     """A command's properties, with what a set needs to show the right thing."""
     if properties.get(SWITCH_LED) is True and WORK_MODE not in properties:
@@ -69,7 +79,10 @@ def complete_properties(properties: Properties, known: Properties) -> Properties
 
 def kept_through_reboot(known: Properties) -> Properties:
     """What is still known of a set once it has rebooted."""
-    return {SWITCH_LED: known[SWITCH_LED]} if SWITCH_LED in known else {}
+    kept = scene_settings_from_properties(known)
+    if SWITCH_LED in known:
+        kept[SWITCH_LED] = known[SWITCH_LED]
+    return kept
 
 
 def commands_after_reboot(known: Properties) -> list[Properties]:
@@ -86,4 +99,9 @@ def commands_after_reboot(known: Properties) -> list[Properties]:
     # Music modes are untested after a reboot.
     else:
         looks = []
-    return [{SWITCH_LED: True, **look} for look in looks]
+    commands = [{SWITCH_LED: True, **look} for look in looks]
+    # Firmware 0.3.4 keeps the scene settings through a reboot. They are sent
+    # anyway, for firmware that does not.
+    if scene_settings := scene_settings_from_properties(known):
+        commands.append(scene_settings)
+    return commands

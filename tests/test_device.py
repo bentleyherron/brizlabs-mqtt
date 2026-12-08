@@ -99,6 +99,14 @@ async def test_reboot_forgets_what_is_not_restored(hass: HomeAssistant, client) 
     assert state.attributes.get(ATTR_BRIGHTNESS) is None
 
 
+async def test_reboot_keeps_the_scene_settings(hass: HomeAssistant, client) -> None:
+    settings = {"speed": 0, "isForward": False}
+    await receive(hass, report(switch_led=True, **settings))
+    assert await boot(hass, client) == [settings]
+    assert hass.states.get(SPEED).state == "0.0"
+    assert hass.states.get(REVERSE).state == STATE_ON
+
+
 async def test_reboot_when_commands_fail(hass: HomeAssistant, client, caplog) -> None:
     await receive(hass, report(switch_led=True, **BLUE))
     client.async_publish.side_effect = HomeAssistantError("broker gone")
