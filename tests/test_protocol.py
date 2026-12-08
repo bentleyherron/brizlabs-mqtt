@@ -248,8 +248,13 @@ BLUE = {"work_mode": "colour", "colour_data": "00f003e803e8"}
             {"work_mode": "colour", "paint_colour_data": "0003"},
         ),
         (
-            {"fixed_scene_1": 4, **BLUE, "work_mode": "scene"},
-            {"work_mode": "scene", "fixed_scene_1": 4},
+            {
+                "fixed_scene_1": 4,
+                "fixed_scene_3": "ff0000",
+                **BLUE,
+                "work_mode": "scene",
+            },
+            {"work_mode": "scene", "fixed_scene_1": 4, "fixed_scene_3": "ff0000"},
         ),
         (
             {"work_mode": "music", "device_music": 3},
@@ -287,6 +292,38 @@ def test_complete_properties(properties: dict, completed: dict | None) -> None:
 
 def test_looks_after_reboot() -> None:
     assert p.looks_after_reboot({"switch_led": True, "speed": 80, **BLUE}) == [BLUE]
-    assert p.looks_after_reboot({"work_mode": "scene", "fixed_scene_1": 4}) == []
     assert p.looks_after_reboot({"work_mode": "music", "device_music": 3}) == []
     assert p.looks_after_reboot({}) == []
+
+    # A scene comes after the color or scheme it replaced.
+    scene = {"work_mode": "scene", "fixed_scene_1": 4, "fixed_scene_3": "ff0000"}
+    assert p.looks_after_reboot({**BLUE, **scene}) == [BLUE, scene]
+    # Without that, or without its own colors, it is left out.
+    assert p.looks_after_reboot(scene) == []
+    assert (
+        p.looks_after_reboot({**BLUE, "work_mode": "scene", "fixed_scene_1": 4}) == []
+    )
+
+
+def test_scene_colors_from_properties() -> None:
+    scheme = p.scheme_to_properties("White/Red")
+    assert p.scene_colors_from_properties(scheme) == "ffffff,ff0000"
+    assert p.scene_colors_from_properties({**scheme, "work_mode": "scene"}) is None
+    assert p.scene_colors_from_properties(BLUE) is None
+    for name in p.SCHEME_LIST:
+        colors = p.scene_colors_from_properties(p.scheme_to_properties(name))
+        assert len(colors) <= p.FIXED_SCENE_3_MAX_LEN
+
+
+def test_complete_properties_scene() -> None:
+    """A scene that replaces a scheme takes that scheme's colors."""
+    scene = {"switch_led": True, "work_mode": "scene", "fixed_scene_1": 4}
+    scheme = p.scheme_to_properties("White/Red")
+    assert p.complete_properties(scene, scheme) == {
+        **scene,
+        "fixed_scene_3": "ffffff,ff0000",
+    }
+    # Its own colors, or no scheme to take them from, leave it as it is.
+    own = {**scene, "fixed_scene_3": "00ff00"}
+    assert p.complete_properties(own, scheme) == own
+    assert p.complete_properties(scene, BLUE) == scene

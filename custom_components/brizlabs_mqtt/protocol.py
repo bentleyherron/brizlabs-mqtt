@@ -409,6 +409,10 @@ SCHEMES: dict[str, str] = {
     for colours in _SCHEME_COLOURS
 }
 SCHEME_LIST: list[str] = list(SCHEMES)
+# A scene has colors of its own, in fixed_scene_3. These are each scheme's.
+_SCENE_COLORS_BY_SCHEME: dict[str, str] = {
+    _scheme_name(colours): ",".join(colours).lower() for colours in _SCHEME_COLOURS
+}
 
 
 def scheme_to_properties(scheme: str) -> dict[str, Any] | None:
@@ -430,6 +434,12 @@ def scheme_from_properties(props: dict[str, Any]) -> str | None:
         if data == encoded:
             return name
     return None
+
+
+def scene_colors_from_properties(props: dict[str, Any]) -> str | None:
+    """The showing scheme's colors as fixed_scene_3; None if none is showing."""
+    scheme = scheme_from_properties(props)
+    return _SCENE_COLORS_BY_SCHEME[scheme] if scheme else None
 
 
 # Named single colors: the nine the schemes above are built from.
@@ -459,7 +469,7 @@ def color_from_properties(props: dict[str, Any]) -> str | None:
 # its brightness.
 _LOOK_KEYS: dict[str, tuple[str, ...]] = {
     MODE_COLOUR: (COLOUR_DATA, PAINT_COLOUR_DATA),
-    MODE_SCENE: (FIXED_SCENE_1,),
+    MODE_SCENE: (FIXED_SCENE_1, FIXED_SCENE_3),
     MODE_MUSIC: (DEVICE_MUSIC,),
 }
 
@@ -487,16 +497,30 @@ def complete_properties(
 
     switch_led without a look restarts the stock pattern, so a command that
     switches on and names no look carries the known one.
+
+    A scene has colors of its own, which a scheme does not set, so a scene
+    that replaces a scheme takes that scheme's colors.
     """
     if properties.get(SWITCH_LED) is True and WORK_MODE not in properties:
         return {**look_from_properties(known), **properties}
+    if properties.get(WORK_MODE) == MODE_SCENE and FIXED_SCENE_3 not in properties:
+        if (colors := scene_colors_from_properties(known)) is not None:
+            return {**properties, FIXED_SCENE_3: colors}
     return properties
 
 
 def looks_after_reboot(props: dict[str, Any]) -> list[dict[str, Any]]:
     """The looks to send a rebooted set, in order, to show what props shows.
 
-    Only a color or scheme is sent again. Empty for anything else.
+    A rebooted set shows a scene only once it has shown a color or scheme, so
+    a scene follows the one it replaced. Without that, or without its own
+    colors, the set would show nothing, so the scene is left out. So are
+    music modes.
     """
     look = look_from_properties(props)
-    return [look] if look.get(WORK_MODE) == MODE_COLOUR else []
+    if look.get(WORK_MODE) == MODE_COLOUR:
+        return [look]
+    replaced = _look(props, MODE_COLOUR)
+    if replaced and FIXED_SCENE_3 in look:
+        return [replaced, look]
+    return []

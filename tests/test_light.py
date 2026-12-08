@@ -227,28 +227,39 @@ async def test_reboot(hass: HomeAssistant, setup) -> None:
     """A set sends its info message several times, then switch_led."""
     info = '{"id":"i","ts":2,"code":"info","ack":0,"data":{"version":"0.3.4"}}'
 
-    async def reboot() -> None:
+    async def reboot() -> list[dict]:
         setup.async_publish.reset_mock()
         for _ in range(9):
             async_fire_mqtt_message(hass, REPORT, info)
         async_fire_mqtt_message(hass, REPORT, _report(switch_led=True))
         await hass.async_block_till_done()
+        return [
+            json.loads(call.args[1])["data"]["properties"]
+            for call in setup.async_publish.call_args_list
+        ]
 
-    # A color is sent again, once.
-    color = {"work_mode": "colour", "colour_data": "00f003e803e8", "bright_value": 40}
-    async_fire_mqtt_message(hass, REPORT, _report(speed=80, **color))
-    await reboot()
-    setup.async_publish.assert_called_once()
-    assert _sent(setup) == {"switch_led": True, **color}
-
-    # A scene is not, and what was known of it is forgotten.
-    async_fire_mqtt_message(hass, REPORT, _report(work_mode="scene", fixed_scene_1=9))
-    await reboot()
-    setup.async_publish.assert_not_called()
+    # A scene alone is not sent again, and what was known of it is forgotten.
+    async_fire_mqtt_message(
+        hass, REPORT, _report(work_mode="scene", fixed_scene_1=9, bright_value=40)
+    )
+    assert await reboot() == []
     state = hass.states.get(ENTITY)
     assert state.state == STATE_ON
     assert state.attributes.get(ATTR_EFFECT) is None
     assert state.attributes.get(ATTR_BRIGHTNESS) is None
+
+    # A color is.
+    color = {"work_mode": "colour", "colour_data": "00f003e803e8", "bright_value": 40}
+    async_fire_mqtt_message(hass, REPORT, _report(speed=80, **color))
+    assert await reboot() == [{"switch_led": True, **color}]
+
+    # So is a scene that has its colors, after the color it replaced.
+    scene = {"work_mode": "scene", "fixed_scene_1": 9, "fixed_scene_3": "ff0000"}
+    async_fire_mqtt_message(hass, REPORT, _report(**scene))
+    assert await reboot() == [
+        {"switch_led": True, **color},
+        {"switch_led": True, "bright_value": 40, **scene},
+    ]
 
 
 async def test_unload(

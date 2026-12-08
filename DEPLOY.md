@@ -145,7 +145,7 @@ from the **Scene** dropdown, and a scheme from the **Color scheme** dropdown.
   state after a restart; changes made with the set's button or over Bluetooth show only
   after the light's next report.
 - After the move, the BrizLabs app reaches the lights only over Bluetooth.
-- A scene uses the colours of the last scheme or `set_scene_colors` call. To get a scene
-  in particular colours, pick the scheme first, then the scene.
+- A scene has colours of its own. Picked while a scheme shows, it takes that scheme's;
+  `set_scene_colors` sets any others.
 - To undo everything: remove the DNS rewrite and power-cycle the lights; they go back to
   the BrizLabs cloud.

@@ -174,3 +174,19 @@ async def test_select_color(hass: HomeAssistant, setup) -> None:
         blocking=True,
     )
     assert hass.states.get(COLOR).state == STATE_UNKNOWN
+
+
+async def test_scene_takes_the_scheme_colors(hass: HomeAssistant, setup) -> None:
+    for entity_id, option in ((SCHEME, "White/Red"), (SCENE, "Wave")):
+        await hass.services.async_call(
+            SELECT_DOMAIN,
+            SERVICE_SELECT_OPTION,
+            {ATTR_ENTITY_ID: entity_id, ATTR_OPTION: option},
+            blocking=True,
+        )
+    assert _sent(setup) == {
+        "switch_led": True,
+        "work_mode": "scene",
+        "fixed_scene_1": 19,
+        "fixed_scene_3": "ffffff,ff0000",
+    }
