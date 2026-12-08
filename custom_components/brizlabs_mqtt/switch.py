@@ -1,4 +1,4 @@
-"""Switch entity: scene direction."""
+"""Switch: the direction scenes run in."""
 
 from __future__ import annotations
 
@@ -19,22 +19,22 @@ async def async_setup_entry(
     entry: BrizLabsConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    async_add_entities([BrizLabsSceneReverse(entry.runtime_data, entry.title)])
+    async_add_entities([BrizLabsSceneReverse(entry.runtime_data)])
 
 
 class BrizLabsSceneReverse(BrizLabsEntity, SwitchEntity):
-    """On runs scenes backwards (isForward false)."""
+    """On while scenes run backwards. Unknown until it is reported or set."""
 
     _attr_translation_key = "scene_reverse"
     _attr_entity_category = EntityCategory.CONFIG
 
-    def __init__(self, device: BrizLabsDevice, name: str) -> None:
-        super().__init__(device, name, "scene_reverse")
+    def __init__(self, device: BrizLabsDevice) -> None:
+        super().__init__(device, "scene_reverse")
 
     @property
     def is_on(self) -> bool | None:
-        value = self.device.properties.get(protocol.IS_FORWARD)
-        return (not value) if isinstance(value, bool) else None
+        is_forward = self.device.properties.get(protocol.IS_FORWARD)
+        return not is_forward if isinstance(is_forward, bool) else None
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         await self.device.async_set({protocol.IS_FORWARD: False})

@@ -1,0 +1,110 @@
+"""Scenes, music modes, schemes and colors, and their encodings."""
+
+from pathlib import Path
+
+import pytest
+
+from custom_components.brizlabs_mqtt import catalog
+
+from .common import BLUE, BLUE_DATA, CHASING, ENERGY_MUSIC, WHITE_RED, WHITE_RED_DATA
+
+
+@pytest.mark.parametrize(("ha", "device"), [(1, 1), (3, 1), (128, 50), (255, 100)])
+def test_brightness_to_device(ha: int, device: int) -> None:
+    assert catalog.brightness_to_device(ha) == device
+
+
+@pytest.mark.parametrize(("device", "ha"), [(0, 0), (20, 51), (100, 255)])
+def test_brightness_from_device(device: int, ha: int) -> None:
+    assert catalog.brightness_from_device(device) == ha
+
+
+def test_color_data() -> None:
+    assert catalog.encode_color(240, 100) == BLUE_DATA
+    assert catalog.decode_color(BLUE_DATA) == (240.0, 100.0)
+    # Out of range values are brought into range.
+    assert catalog.encode_color(360, 150) == "000003e803e8"
+    assert catalog.decode_color("016803e803e8") == (0.0, 100.0)
+
+
+@pytest.mark.parametrize("malformed", ["", "00f003e8", "zzzz03e803e8", None, 240])
+def test_decode_color_rejects(malformed: object) -> None:
+    assert catalog.decode_color(malformed) is None
+
+
+@pytest.mark.parametrize(
+    ("value", "rgb"),
+    [
+        ("ff8000", (255, 128, 0)),
+        (" #FF8000 ", (255, 128, 0)),
+        ([0, 128, 255], (0, 128, 255)),
+        ((1, 2, 3), (1, 2, 3)),
+    ],
+)
+def test_parse_rgb(value: object, rgb: catalog.Rgb) -> None:
+    assert catalog.parse_rgb(value) == rgb
+
+
+@pytest.mark.parametrize(
+    "value", ["red", "ff80", "#ff80000", [0, 0], [0, 0, 256], [0, 0, True], 5, None]
+)
+def test_parse_rgb_rejects(value: object) -> None:
+    with pytest.raises(ValueError):
+        catalog.parse_rgb(value)
+
+
+def test_encode_scene_colors() -> None:
+    assert catalog.encode_scene_colors([(255, 0, 0), (0, 255, 10)]) == "ff0000,00ff0a"
+    assert len(catalog.encode_scene_colors([(1, 2, 3)] * 36)) == 251
+    with pytest.raises(ValueError):
+        catalog.encode_scene_colors([(1, 2, 3)] * 37)
+    with pytest.raises(ValueError):
+        catalog.encode_scene_colors([])
+
+
+@pytest.mark.parametrize(
+    ("choices", "count", "name", "properties"),
+    [
+        (catalog.SCENES, 20, "Chasing", CHASING),
+        (catalog.MUSIC_MODES, 8, "Music: Energy", ENERGY_MUSIC),
+        (catalog.SCHEMES, 26, "White/Red", WHITE_RED),
+        (catalog.COLORS, 9, "Blue", BLUE),
+    ],
+)
+def test_choices(
+    choices: catalog.Choices, count: int, name: str, properties: dict
+) -> None:
+    assert len(choices.names) == count
+    assert choices.to_properties(name) == properties
+    assert choices.name_from_properties(properties) == name
+
+    other_mode = {**properties, "work_mode": "other"}
+    assert choices.name_from_properties(other_mode) is None
+    for unknown in (None, "nope", 99, ["unhashable"]):
+        unnamed = {**properties, choices.data_point: unknown}
+        assert choices.name_from_properties(unnamed) is None
+
+
+def test_the_scene_service_offers_every_scene() -> None:
+    # services.yaml can't read the catalog.
+    services = Path(catalog.__file__).with_name("services.yaml").read_text()
+    offered = [
+        line.strip("- ")
+        for line in services.splitlines()
+        if line.startswith("            - ")
+    ]
+    assert offered == catalog.SCENES.names
+
+
+def test_values_are_matched_loosely() -> None:
+    upper = {**WHITE_RED, "paint_colour_data": WHITE_RED_DATA.upper()}
+    assert catalog.SCHEMES.name_from_properties(upper) == "White/Red"
+    # A color is the same color at any brightness.
+    dim = {**BLUE, "colour_data": "00f003e80064"}
+    assert catalog.COLORS.name_from_properties(dim) == "Blue"
+
+
+def test_every_scheme_fits_a_scene() -> None:
+    for colors in catalog.SCHEMES_AS_SCENE_COLORS.values.values():
+        rgbs = [catalog.parse_rgb(color) for color in colors.split(",")]
+        assert catalog.encode_scene_colors(rgbs) == colors

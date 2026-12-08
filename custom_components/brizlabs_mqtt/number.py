@@ -1,10 +1,9 @@
-"""Number entities: scene speed, music sensitivity and the off timer."""
+"""Numbers: scene speed, music sensitivity and the off timer."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any
 
 from homeassistant.components.number import (
     NumberEntity,
@@ -22,12 +21,8 @@ from .entity import BrizLabsEntity
 
 @dataclass(frozen=True, kw_only=True)
 class BrizLabsNumberDescription(NumberEntityDescription):
-    """A number backed by one data point."""
-
-    key: str
     data_point: str
-    # Convert between the device value and what Home Assistant shows.
-    to_ha: Callable[[int], float] = float
+    from_device: Callable[[int], float] = float
     to_device: Callable[[float], int] = round
 
 
@@ -52,17 +47,17 @@ NUMBERS: tuple[BrizLabsNumberDescription, ...] = (
         mode=NumberMode.SLIDER,
         entity_category=EntityCategory.CONFIG,
     ),
+    # countdown is in seconds, up to a day. 0 cancels the timer.
     BrizLabsNumberDescription(
         key="off_timer",
         translation_key="off_timer",
         data_point=protocol.COUNTDOWN,
-        # countdown is in seconds (0-86400); shown in minutes, 0 cancels.
         native_min_value=0,
         native_max_value=1440,
         native_step=1,
         native_unit_of_measurement=UnitOfTime.MINUTES,
         mode=NumberMode.BOX,
-        to_ha=lambda seconds: float(round(seconds / 60)),
+        from_device=lambda seconds: float(round(seconds / 60)),
         to_device=lambda minutes: round(minutes) * 60,
     ),
 )
@@ -74,29 +69,27 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     async_add_entities(
-        BrizLabsNumber(entry.runtime_data, entry.title, description)
-        for description in NUMBERS
+        BrizLabsNumber(entry.runtime_data, description) for description in NUMBERS
     )
 
 
 class BrizLabsNumber(BrizLabsEntity, NumberEntity):
+    """Unknown until its data point is reported or set."""
+
     entity_description: BrizLabsNumberDescription
 
     def __init__(
-        self,
-        device: BrizLabsDevice,
-        name: str,
-        description: BrizLabsNumberDescription,
+        self, device: BrizLabsDevice, description: BrizLabsNumberDescription
     ) -> None:
-        super().__init__(device, name, description.key)
+        super().__init__(device, description.key)
         self.entity_description = description
 
     @property
     def native_value(self) -> float | None:
-        value: Any = self.device.properties.get(self.entity_description.data_point)
-        if isinstance(value, bool) or not isinstance(value, int):
+        value = self.device.properties.get(self.entity_description.data_point)
+        if type(value) is not int:
             return None
-        return self.entity_description.to_ha(value)
+        return self.entity_description.from_device(value)
 
     async def async_set_native_value(self, value: float) -> None:
         description = self.entity_description

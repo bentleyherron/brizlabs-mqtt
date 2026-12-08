@@ -1,4 +1,4 @@
-"""One light set's MQTT link: subscribes to its reports and sends commands."""
+"""One light set: its known state, and the messages to and from it."""
 
 from __future__ import annotations
 
@@ -10,52 +10,61 @@ from typing import Any
 from homeassistant.components import mqtt
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.device_registry import DeviceInfo
 
-from . import protocol
+from . import look, protocol
+from .const import DOMAIN, MANUFACTURER, MODEL
 
 _LOGGER = logging.getLogger(__name__)
 
-# After a command that doesn't include switch_led, a set may answer with a
-# wrong {"switch_led": false} (seen after every isForward change, while lit).
-# Ignore a contradicting switch_led-only report for this long.
-SPURIOUS_SWITCH_WINDOW = 3.0
+# A set answers a command without switch_led (seen after every isForward change)
+# with a switch_led report that is wrong. One report that contradicts what is
+# known is ignored for this long after the command.
+_FALSE_SWITCH_REPORT_WINDOW = 3.0
 
 
 class BrizLabsDevice:
-    """State and messaging for one set.
+    """A set's state, kept from its reports and from the commands sent to it.
 
-    ``properties`` holds the last known value of each data point, from the
-    set's reports and from commands sent to it. A command that includes
-    switch_led is answered with a report of switch_led only; others may get no
-    answer, or the wrong switch_led (see SPURIOUS_SWITCH_WINDOW).
-
-    A set reboots onto its stock pattern and says so with an info message,
-    then reports switch_led. That report is when its look is sent again.
+    A set can't be asked for its state and reports little of it, so
+    ``properties`` holds the last known value of each data point.
     """
 
-    def __init__(self, hass: HomeAssistant, product_id: str, device_id: str) -> None:
+    def __init__(
+        self, hass: HomeAssistant, product_id: str, device_id: str, name: str
+    ) -> None:
         self.hass = hass
         self.product_id = product_id
         self.device_id = device_id
         self.properties: dict[str, Any] = {}
-        self.firmware: str | None = None
+        self._name = name
+        self._firmware: str | None = None
+        self._report_topic = protocol.report_topic(product_id, device_id)
+        self._issue_topic = protocol.issue_topic(product_id, device_id)
         self._listeners: list[Callable[[], None]] = []
         self._unsubscribe: CALLBACK_TYPE | None = None
-        self._ignore_switch_until = 0.0
-        self._rebooted = False
+        self._restore_pending = False
+        self._ignore_switch_report_until = 0.0
 
     @property
-    def report_topic(self) -> str:
-        return protocol.report_topic(self.product_id, self.device_id)
-
-    @property
-    def issue_topic(self) -> str:
-        return protocol.issue_topic(self.product_id, self.device_id)
+    def device_info(self) -> DeviceInfo:
+        info = DeviceInfo(
+            identifiers={(DOMAIN, self.device_id)},
+            name=self._name,
+            manufacturer=MANUFACTURER,
+            model=MODEL,
+            model_id=self.product_id,
+            serial_number=self.device_id,
+        )
+        # Left out while unknown, so as not to clear the version on record.
+        if self._firmware is not None:
+            info["sw_version"] = self._firmware
+        return info
 
     async def async_start(self) -> None:
-        """Subscribe to the set's reports."""
         self._unsubscribe = await mqtt.async_subscribe(
-            self.hass, self.report_topic, self._handle_message, qos=1
+            self.hass, self._report_topic, self._handle_message, qos=1
         )
 
     @callback
@@ -66,17 +75,36 @@ class BrizLabsDevice:
 
     @callback
     def async_add_listener(self, listener: Callable[[], None]) -> CALLBACK_TYPE:
-        """Call listener after each state change; returns the remover."""
         self._listeners.append(listener)
-
-        @callback
-        def remove() -> None:
-            self._listeners.remove(listener)
-
-        return remove
+        return lambda: self._listeners.remove(listener)
 
     @callback
-    def _notify(self) -> None:
+    def seed(self, properties: dict[str, Any]) -> None:
+        """Take properties saved before a restart, where none are known yet."""
+        self._update({**protocol.normalize_properties(properties), **self.properties})
+
+    async def async_set(self, properties: dict[str, Any]) -> None:
+        """Send properties, completed so that the set shows the right thing."""
+        await self.async_send(look.complete_properties(properties, self.properties))
+
+    async def async_send(self, properties: dict[str, Any]) -> None:
+        """Send properties as given, and take them as the set's state."""
+        await mqtt.async_publish(
+            self.hass,
+            self._issue_topic,
+            protocol.build_property_set(properties),
+            qos=1,
+        )
+        self._ignore_switch_report_until = (
+            0.0
+            if protocol.SWITCH_LED in properties
+            else time.monotonic() + _FALSE_SWITCH_REPORT_WINDOW
+        )
+        self._update(look.merged(self.properties, properties))
+
+    @callback
+    def _update(self, properties: dict[str, Any]) -> None:
+        self.properties = properties
         for listener in list(self._listeners):
             listener()
 
@@ -86,86 +114,55 @@ class BrizLabsDevice:
         if message is None:
             _LOGGER.debug("Ignoring unreadable message on %s", msg.topic)
             return
-        if message.code == protocol.CODE_PROPERTY_REPORT:
-            props = message.properties
-            if self._is_spurious_switch_report(props):
-                _LOGGER.debug(
-                    "Ignoring %s from %s right after a command", props, self.device_id
-                )
-                return
-            if props:
-                self._apply(props)
-                self._notify()
-            if self._rebooted:
-                self._rebooted = False
-                self.hass.async_create_task(self._async_restore_look())
-        elif message.code == protocol.CODE_INFO:
-            self._rebooted = True
-            version = message.data.get("version")
-            if isinstance(version, str) and version != self.firmware:
-                self.firmware = version
-                self._notify()
+        if message.code == protocol.CODE_INFO:
+            # A booting set sends info several times, then reports switch_led.
+            # Its look is sent again on that report, which says if it is on.
+            self._restore_pending = True
+            self._set_firmware(message.data.get("version"))
+        elif message.code == protocol.CODE_PROPERTY_REPORT:
+            self._handle_report(message.properties)
         else:
             _LOGGER.debug("Unhandled %s message from %s", message.code, self.device_id)
 
-    async def _async_restore_look(self) -> None:
-        """Switch a rebooted set on again with its look, and forget the rest."""
-        looks = protocol.looks_after_reboot(self.properties)
-        switch_led = self.properties.get(protocol.SWITCH_LED)
-        self.properties = {protocol.SWITCH_LED: switch_led}
-        self._notify()
-        if switch_led is not True:
+    @callback
+    def _handle_report(self, properties: dict[str, Any]) -> None:
+        if self._is_false_switch_report(properties):
+            _LOGGER.debug("Ignoring a false switch_led report from %s", self.device_id)
             return
+        if properties:
+            self._update(look.merged(self.properties, properties))
+        if self._restore_pending:
+            self._restore_pending = False
+            self.hass.async_create_task(self._async_restore_after_reboot())
+
+    def _is_false_switch_report(self, properties: dict[str, Any]) -> bool:
+        if (
+            properties.keys() != {protocol.SWITCH_LED}
+            or properties[protocol.SWITCH_LED]
+            == self.properties.get(protocol.SWITCH_LED)
+            or time.monotonic() >= self._ignore_switch_report_until
+        ):
+            return False
+        self._ignore_switch_report_until = 0.0
+        return True
+
+    async def _async_restore_after_reboot(self) -> None:
+        commands = look.commands_after_reboot(self.properties)
+        self._update(look.kept_through_reboot(self.properties))
         try:
-            for look in looks:
-                await self.async_send({protocol.SWITCH_LED: True, **look})
+            for properties in commands:
+                await self.async_send(properties)
         except HomeAssistantError as err:
             _LOGGER.warning(
                 "Could not restore %s after a reboot: %s", self.device_id, err
             )
 
-    def _is_spurious_switch_report(self, props: dict[str, Any]) -> bool:
-        """A lone switch_led report that contradicts state, just after a command."""
-        if time.monotonic() >= self._ignore_switch_until:
-            return False
-        if props.keys() != {protocol.SWITCH_LED}:
-            return False
-        if props[protocol.SWITCH_LED] == self.properties.get(protocol.SWITCH_LED):
-            return False
-        self._ignore_switch_until = 0.0  # only the first one
-        return True
-
-    def _apply(self, properties: dict[str, Any]) -> None:
-        """Update state. A single colour and a scheme replace each other."""
-        if protocol.COLOUR_DATA in properties:
-            self.properties.pop(protocol.PAINT_COLOUR_DATA, None)
-        if protocol.PAINT_COLOUR_DATA in properties:
-            self.properties.pop(protocol.COLOUR_DATA, None)
-        self.properties.update(properties)
-
     @callback
-    def restore(self, properties: dict[str, Any]) -> None:
-        """Seed state saved before a restart, without overwriting newer reports."""
-        for key, value in protocol.normalize_properties(properties).items():
-            self.properties.setdefault(key, value)
-        self._notify()
-
-    async def async_set(self, properties: dict[str, Any]) -> None:
-        """Send properties, completed with what the set needs to keep its look."""
-        await self.async_send(protocol.complete_properties(properties, self.properties))
-
-    async def async_send(self, properties: dict[str, Any]) -> None:
-        """Send a property_set as given and apply it optimistically."""
-        await mqtt.async_publish(
-            self.hass,
-            self.issue_topic,
-            protocol.build_property_set(properties),
-            qos=1,
-        )
-        self._ignore_switch_until = (
-            0.0
-            if protocol.SWITCH_LED in properties
-            else time.monotonic() + SPURIOUS_SWITCH_WINDOW
-        )
-        self._apply(properties)
-        self._notify()
+    def _set_firmware(self, version: Any) -> None:
+        if not isinstance(version, str) or version == self._firmware:
+            return
+        self._firmware = version
+        registry = dr.async_get(self.hass)
+        device = registry.async_get_device(identifiers={(DOMAIN, self.device_id)})
+        if device is not None:
+            registry.async_update_device(device.id, sw_version=version)
