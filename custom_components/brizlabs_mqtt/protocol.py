@@ -8,9 +8,13 @@ The lights run the Rino "rlink" firmware. Each set publishes JSON reports to
     {"id": "<random>", "ts": <int>, "code": "property_set", "ack": 0,
      "data": {"properties": {"switch_led": true}}}
 
-A set answers every ``property_set`` with a ``property_report`` of exactly the
-properties it was sent. There is no command to read state: after a reboot a set
-sends an ``info`` message and ``switch_led`` only.
+A set answers a ``property_set`` that includes ``switch_led`` with a
+``property_report`` of ``switch_led``; other commands may get no answer. There
+is no command to read state: after a reboot a set sends an ``info`` message and
+``switch_led`` only.
+
+A set keeps no look of its own. Told to switch on, it restarts its stock
+pattern unless the same command says what to show; see ``complete_properties``.
 """
 
 from __future__ import annotations
@@ -449,3 +453,50 @@ def color_from_properties(props: dict[str, Any]) -> str | None:
         return None
     hs = decode_colour(props.get(COLOUR_DATA))
     return _COLOR_BY_HS.get(hs) if hs else None
+
+
+# The look: what a set shows, as its work mode, that mode's data points and
+# its brightness.
+_LOOK_KEYS: dict[str, tuple[str, ...]] = {
+    MODE_COLOUR: (COLOUR_DATA, PAINT_COLOUR_DATA),
+    MODE_SCENE: (FIXED_SCENE_1,),
+    MODE_MUSIC: (DEVICE_MUSIC,),
+}
+
+
+def _look(props: dict[str, Any], mode: Any) -> dict[str, Any]:
+    """The look props holds for a work mode; empty if it holds none."""
+    keys = _LOOK_KEYS.get(mode, ()) if isinstance(mode, str) else ()
+    look = {key: props[key] for key in keys if key in props}
+    if not look:
+        return {}
+    if BRIGHT_VALUE in props:
+        look[BRIGHT_VALUE] = props[BRIGHT_VALUE]
+    return {WORK_MODE: mode, **look}
+
+
+def look_from_properties(props: dict[str, Any]) -> dict[str, Any]:
+    """The properties that say what props shows; empty if that isn't known."""
+    return _look(props, props.get(WORK_MODE))
+
+
+def complete_properties(
+    properties: dict[str, Any], known: dict[str, Any]
+) -> dict[str, Any]:
+    """A command's properties as a set needs them, given what is known of it.
+
+    switch_led without a look restarts the stock pattern, so a command that
+    switches on and names no look carries the known one.
+    """
+    if properties.get(SWITCH_LED) is True and WORK_MODE not in properties:
+        return {**look_from_properties(known), **properties}
+    return properties
+
+
+def looks_after_reboot(props: dict[str, Any]) -> list[dict[str, Any]]:
+    """The looks to send a rebooted set, in order, to show what props shows.
+
+    Only a color or scheme is sent again. Empty for anything else.
+    """
+    look = look_from_properties(props)
+    return [look] if look.get(WORK_MODE) == MODE_COLOUR else []

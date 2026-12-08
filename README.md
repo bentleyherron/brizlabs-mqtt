@@ -69,6 +69,10 @@ data:
   set's button or over Bluetooth only shows up after the next report.
 - **Availability:** the lights send no heartbeat or "offline" message, so a set that loses
   power still shows its last state.
+- **Switching on:** a set told to switch on restarts its stock pattern, so turning the
+  light on or changing its brightness sends what it was showing as well.
+- **After a reboot:** a set comes back on its stock pattern. The integration switches it
+  on again with its last color or scheme; anything else it knew reads as unknown.
 
 ## Local broker
 

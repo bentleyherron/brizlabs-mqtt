@@ -231,3 +231,62 @@ def test_color_from_properties() -> None:
     assert p.color_from_properties({**props, "work_mode": "scene"}) is None
     assert p.color_from_properties({**props, "colour_data": "00c803e803e8"}) is None
     assert p.color_from_properties({"work_mode": "colour"}) is None
+
+
+BLUE = {"work_mode": "colour", "colour_data": "00f003e803e8"}
+
+
+@pytest.mark.parametrize(
+    ("props", "look"),
+    [
+        (
+            {"switch_led": False, "speed": 80, "bright_value": 40, **BLUE},
+            {**BLUE, "bright_value": 40},
+        ),
+        (
+            {"work_mode": "colour", "paint_colour_data": "0003"},
+            {"work_mode": "colour", "paint_colour_data": "0003"},
+        ),
+        (
+            {"fixed_scene_1": 4, **BLUE, "work_mode": "scene"},
+            {"work_mode": "scene", "fixed_scene_1": 4},
+        ),
+        (
+            {"work_mode": "music", "device_music": 3},
+            {"work_mode": "music", "device_music": 3},
+        ),
+        ({"work_mode": "colour", "bright_value": 40}, {}),
+        ({"work_mode": ["scene"], "fixed_scene_1": 4}, {}),
+        ({"switch_led": True, "bright_value": 40}, {}),
+    ],
+)
+def test_look_from_properties(props: dict, look: dict) -> None:
+    assert p.look_from_properties(props) == look
+
+
+@pytest.mark.parametrize(
+    ("properties", "completed"),
+    [
+        # Switching on without a look carries the known one.
+        ({"switch_led": True}, {"switch_led": True, "bright_value": 40, **BLUE}),
+        (
+            {"switch_led": True, "bright_value": 20},
+            {"switch_led": True, "bright_value": 20, **BLUE},
+        ),
+        # Anything else goes as it is.
+        ({"switch_led": True, "work_mode": "scene", "fixed_scene_1": 4}, None),
+        ({"switch_led": False}, None),
+        ({"speed": 50}, None),
+    ],
+)
+def test_complete_properties(properties: dict, completed: dict | None) -> None:
+    known = {"switch_led": False, "speed": 80, "bright_value": 40, **BLUE}
+    assert p.complete_properties(properties, known) == (completed or properties)
+    assert p.complete_properties(properties, {}) == properties
+
+
+def test_looks_after_reboot() -> None:
+    assert p.looks_after_reboot({"switch_led": True, "speed": 80, **BLUE}) == [BLUE]
+    assert p.looks_after_reboot({"work_mode": "scene", "fixed_scene_1": 4}) == []
+    assert p.looks_after_reboot({"work_mode": "music", "device_music": 3}) == []
+    assert p.looks_after_reboot({}) == []
