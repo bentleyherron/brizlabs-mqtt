@@ -32,9 +32,15 @@ class BrizLabsDevice:
     """
 
     def __init__(
-        self, hass: HomeAssistant, product_id: str, device_id: str, name: str
+        self,
+        hass: HomeAssistant,
+        entry_id: str,
+        product_id: str,
+        device_id: str,
+        name: str,
     ) -> None:
         self.hass = hass
+        self._entry_id = entry_id
         self.product_id = product_id
         self.device_id = device_id
         self.properties: dict[str, Any] = {}
@@ -163,6 +169,8 @@ class BrizLabsDevice:
             return
         self._firmware = version
         registry = dr.async_get(self.hass)
-        device = registry.async_get_device(identifiers={(DOMAIN, self.device_id)})
+        device = registry.async_get_device_by_identifier(
+            (DOMAIN, self.device_id), self._entry_id
+        )
         if device is not None:
             registry.async_update_device(device.id, sw_version=version)
