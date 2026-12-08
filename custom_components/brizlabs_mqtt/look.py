@@ -71,7 +71,7 @@ def complete_properties(properties: Properties, known: Properties) -> Properties
     # A scene has colors of its own, which a scheme does not set. Without
     # this, a scene picked over a scheme would run in its previous colors.
     if properties.get(WORK_MODE) == MODE_SCENE and FIXED_SCENE_3 not in properties:
-        if (scheme := catalog.SCHEMES.name_from_properties(known)) is not None:
+        if (scheme := catalog.scheme_from_properties(known)) is not None:
             colors = catalog.SCHEMES_AS_SCENE_COLORS.values[scheme]
             return {**properties, FIXED_SCENE_3: colors}
     return properties

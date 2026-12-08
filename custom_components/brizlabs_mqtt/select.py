@@ -34,7 +34,7 @@ SELECTS: tuple[BrizLabsSelectDescription, ...] = (
         translation_key="color_scheme",
         options=catalog.SCHEMES.names,
         to_properties=catalog.SCHEMES.to_properties,
-        from_properties=catalog.SCHEMES.name_from_properties,
+        from_properties=catalog.scheme_from_properties,
     ),
     BrizLabsSelectDescription(
         key="color",

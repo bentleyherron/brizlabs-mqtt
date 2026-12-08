@@ -104,6 +104,22 @@ def test_values_are_matched_loosely() -> None:
     assert catalog.COLORS.name_from_properties(dim) == "Blue"
 
 
+@pytest.mark.parametrize(
+    ("properties", "scheme"),
+    [
+        (WHITE_RED, "White/Red"),
+        (BLUE, None),
+        # A scene shows a scheme when it has that scheme's colors.
+        ({**CHASING, "fixed_scene_3": "FFFFFF,FF0000"}, "White/Red"),
+        ({**CHASING, "fixed_scene_3": "ffffff"}, None),
+        ({**CHASING, "paint_colour_data": WHITE_RED_DATA}, None),
+        ({}, None),
+    ],
+)
+def test_scheme_from_properties(properties: dict, scheme: str | None) -> None:
+    assert catalog.scheme_from_properties(properties) == scheme
+
+
 def test_every_scheme_fits_a_scene() -> None:
     for colors in catalog.SCHEMES_AS_SCENE_COLORS.values.values():
         rgbs = [catalog.parse_rgb(color) for color in colors.split(",")]
