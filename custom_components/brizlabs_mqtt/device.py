@@ -50,6 +50,8 @@ class BrizLabsDevice:
         self._issue_topic = protocol.issue_topic(product_id, device_id)
         self._listeners: list[Callable[[], None]] = []
         self._unsubscribe: CALLBACK_TYPE | None = None
+        self._last_uptime: int | None = None
+        self._last_heard = 0.0
         self._restore_pending = False
         self._ignore_switch_report_until = 0.0
 
@@ -120,10 +122,16 @@ class BrizLabsDevice:
         if message is None:
             _LOGGER.debug("Ignoring unreadable message on %s", msg.topic)
             return
+        now = time.monotonic()
+        rebooted = protocol.rebooted(
+            message.uptime, self._last_uptime, now - self._last_heard
+        )
+        self._last_uptime, self._last_heard = message.uptime, now
+
         if message.code == protocol.CODE_INFO:
             # A booting set sends info several times, then reports switch_led.
             # Its look is sent again on that report, which says if it is on.
-            self._restore_pending = True
+            self._restore_pending = self._restore_pending or rebooted
             self._set_firmware(message.data.get("version"))
         elif message.code == protocol.CODE_PROPERTY_REPORT:
             self._handle_report(message.properties)

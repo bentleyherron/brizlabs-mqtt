@@ -8,7 +8,8 @@ The lights run the Rino "rlink" firmware. A set publishes to
 
 There is no command to read state. A set answers a ``property_set`` that has
 ``switch_led`` with a ``property_report`` of ``switch_led``; other commands may
-get no answer. It sends ``info`` when it boots.
+get no answer. It sends ``info`` when it boots and whenever it reconnects to
+the broker. ``ts`` in its messages is its uptime in seconds.
 """
 
 from __future__ import annotations
@@ -66,6 +67,11 @@ _BOOL_DATA_POINTS = frozenset({SWITCH_LED, IS_FORWARD})
 _ID_RE = re.compile(r"^[A-Za-z0-9]{4,64}$")
 _MESSAGE_ID_CHARS = string.ascii_letters + string.digits
 
+# How far a set's uptime clock may run behind Home Assistant's: this fraction
+# of the time that passed, plus a second for rounding.
+_UPTIME_DRIFT = 0.01
+_UPTIME_ROUNDING = 1
+
 
 def valid_id(value: str) -> bool:
     return bool(_ID_RE.match(value))
@@ -94,6 +100,7 @@ def parse_report_topic(topic: str) -> tuple[str, str] | None:
 class Message:
     code: str
     data: dict[str, Any] = field(default_factory=dict)
+    uptime: int | None = None
 
     @property
     def properties(self) -> dict[str, Any]:
@@ -125,7 +132,12 @@ def parse_message(payload: str | bytes | bytearray) -> Message | None:
     if not isinstance(message, dict) or not isinstance(message.get("code"), str):
         return None
     data = message.get("data")
-    return Message(code=message["code"], data=data if isinstance(data, dict) else {})
+    ts = message.get("ts")
+    return Message(
+        code=message["code"],
+        data=data if isinstance(data, dict) else {},
+        uptime=ts if type(ts) is int and ts >= 0 else None,
+    )
 
 
 def build_property_set(properties: dict[str, Any]) -> str:
@@ -139,3 +151,16 @@ def build_property_set(properties: dict[str, Any]) -> str:
         },
         separators=(",", ":"),
     )
+
+
+def rebooted(uptime: int | None, last_uptime: int | None, elapsed: float) -> bool:
+    """Whether a set restarted since it was last heard from, elapsed seconds ago.
+
+    A set that kept running has an uptime that grew by the time that passed.
+    Without both uptimes there is no telling, and a reboot is assumed: sending
+    a look the set already shows costs nothing, missing a reboot loses it.
+    """
+    if uptime is None or last_uptime is None:
+        return True
+    still_running = last_uptime + elapsed * (1 - _UPTIME_DRIFT) - _UPTIME_ROUNDING
+    return uptime < still_running
