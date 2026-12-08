@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-import voluptuous as vol
+import probatio
 from homeassistant.components.light import DOMAIN as LIGHT_DOMAIN
 from homeassistant.core import HomeAssistant, ServiceCall, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import service
+from homeassistant.helpers.typing import VolDictType
 
 from . import catalog, protocol
 from .const import DOMAIN
@@ -29,17 +30,19 @@ def _colors(value: Any) -> list[catalog.Rgb]:
         colors = [catalog.parse_rgb(color) for color in cv.ensure_list(value)]
         catalog.encode_scene_colors(colors)
     except ValueError as err:
-        raise vol.Invalid(str(err)) from err
+        raise probatio.Invalid(str(err)) from err
     return colors
 
 
-SET_SCENE_COLORS_SCHEMA = {
-    vol.Required(ATTR_COLORS): _colors,
-    vol.Optional(ATTR_SCENE): vol.In(catalog.SCENES.names),
+SET_SCENE_COLORS_SCHEMA: VolDictType = {
+    probatio.Required(ATTR_COLORS): _colors,
+    probatio.Optional(ATTR_SCENE): probatio.In(catalog.SCENES.names),
 }
 
-SET_PROPERTIES_SCHEMA = {
-    vol.Required(ATTR_PROPERTIES): vol.All({str: object}, vol.Length(min=1)),
+SET_PROPERTIES_SCHEMA: VolDictType = {
+    probatio.Required(ATTR_PROPERTIES): probatio.All(
+        {str: object}, probatio.Length(min=1)
+    ),
 }
 
 
