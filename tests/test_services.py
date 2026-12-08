@@ -1,7 +1,7 @@
 """The set_scene_colors and set_properties services."""
 
+import probatio
 import pytest
-import voluptuous as vol
 from homeassistant.components.light import ATTR_EFFECT
 from homeassistant.const import STATE_ON
 from homeassistant.core import HomeAssistant
@@ -39,7 +39,7 @@ async def test_set_scene_colors(hass: HomeAssistant, client) -> None:
 async def test_set_scene_colors_rejects(
     hass: HomeAssistant, client, data: dict
 ) -> None:
-    with pytest.raises(vol.Invalid):
+    with pytest.raises(probatio.Invalid):
         await call(hass, DOMAIN, "set_scene_colors", LIGHT, **data)
     client.async_publish.assert_not_called()
 
@@ -62,6 +62,6 @@ async def test_set_properties_sends_them_as_given(hass: HomeAssistant, client) -
 async def test_set_properties_rejects(
     hass: HomeAssistant, client, properties: object
 ) -> None:
-    with pytest.raises(vol.Invalid):
+    with pytest.raises(probatio.Invalid):
         await call(hass, DOMAIN, "set_properties", LIGHT, properties=properties)
     client.async_publish.assert_not_called()

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-import voluptuous as vol
+import probatio
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_NAME
 from homeassistant.helpers.service_info.mqtt import MqttServiceInfo
@@ -48,8 +48,12 @@ class BrizLabsMqttConfigFlow(ConfigFlow, domain=DOMAIN):
             return self._create(user_input[CONF_NAME])
         return self.async_show_form(
             step_id="mqtt_confirm",
-            data_schema=vol.Schema(
-                {vol.Required(CONF_NAME, default=_default_name(self._device_id)): str}
+            data_schema=probatio.Schema(
+                {
+                    probatio.Required(
+                        CONF_NAME, default=_default_name(self._device_id)
+                    ): str
+                }
             ),
             description_placeholders={"device_id": self._device_id},
         )
@@ -76,11 +80,11 @@ class BrizLabsMqttConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="user",
             data_schema=self.add_suggested_values_to_schema(
-                vol.Schema(
+                probatio.Schema(
                     {
-                        vol.Required(CONF_PRODUCT_ID): str,
-                        vol.Required(CONF_DEVICE_ID): str,
-                        vol.Optional(CONF_NAME): str,
+                        probatio.Required(CONF_PRODUCT_ID): str,
+                        probatio.Required(CONF_DEVICE_ID): str,
+                        probatio.Optional(CONF_NAME): str,
                     }
                 ),
                 user_input or {CONF_PRODUCT_ID: DEFAULT_PRODUCT_ID},
