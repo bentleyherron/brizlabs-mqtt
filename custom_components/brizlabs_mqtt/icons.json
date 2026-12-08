@@ -8,15 +8,31 @@
         }
       }
     },
+    "number": {
+      "scene_speed": {
+        "default": "mdi:speedometer"
+      },
+      "music_sensitivity": {
+        "default": "mdi:microphone"
+      },
+      "off_timer": {
+        "default": "mdi:timer-outline"
+      }
+    },
     "select": {
       "scene": {
         "default": "mdi:animation-play"
       },
       "color_scheme": {
-        "default": "mdi:palette"
+        "default": "mdi:gradient-horizontal"
       },
       "color": {
-        "default": "mdi:palette-swatch"
+        "default": "mdi:palette"
+      }
+    },
+    "switch": {
+      "scene_reverse": {
+        "default": "mdi:swap-horizontal"
       }
     }
   }
