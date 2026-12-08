@@ -23,7 +23,11 @@ async def async_setup_entry(
 
 
 class BrizLabsSceneReverse(BrizLabsEntity, SwitchEntity):
-    """On while scenes run backwards. Unknown until it is reported or set."""
+    """On while scenes run backwards.
+
+    A set never reports its direction, so it is taken to run forwards until
+    it is told otherwise here.
+    """
 
     _attr_translation_key = "scene_reverse"
     _attr_entity_category = EntityCategory.CONFIG
@@ -32,9 +36,8 @@ class BrizLabsSceneReverse(BrizLabsEntity, SwitchEntity):
         super().__init__(device, "scene_reverse")
 
     @property
-    def is_on(self) -> bool | None:
-        is_forward = self.device.properties.get(protocol.IS_FORWARD)
-        return not is_forward if isinstance(is_forward, bool) else None
+    def is_on(self) -> bool:
+        return self.device.properties.get(protocol.IS_FORWARD) is False
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         await self.device.async_set({protocol.IS_FORWARD: False})
