@@ -124,7 +124,7 @@ async def test_reconnect_is_no_reboot(hass: HomeAssistant, client) -> None:
     assert hass.states.get(LIGHT).attributes[ATTR_BRIGHTNESS] == 102
 
 
-async def test_false_switch_report(hass: HomeAssistant, client, freezer) -> None:
+async def test_false_off_report(hass: HomeAssistant, client, freezer) -> None:
     """A lit set answers an isForward change with a report that it is off."""
     await receive(hass, report(switch_led=True))
     await call(hass, SWITCH_DOMAIN, SERVICE_TURN_ON, REVERSE)
@@ -140,6 +140,13 @@ async def test_false_switch_report(hass: HomeAssistant, client, freezer) -> None
     freezer.tick(60)
     await receive(hass, report(switch_led=False))
     assert hass.states.get(LIGHT).state == STATE_OFF
+
+
+async def test_on_report_after_a_command_is_true(hass: HomeAssistant, client) -> None:
+    await receive(hass, report(switch_led=False))
+    await call(hass, SWITCH_DOMAIN, SERVICE_TURN_ON, REVERSE)
+    await receive(hass, report(switch_led=True))
+    assert hass.states.get(LIGHT).state == STATE_ON
 
 
 async def test_setup_waits_for_mqtt(
