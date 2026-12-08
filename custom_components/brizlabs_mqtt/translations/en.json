@@ -11,6 +11,8 @@
           "name": "Name"
         },
         "data_description": {
+          "product_id": "The first ID in the set's MQTT topic. Every set seen so far has the suggested one.",
+          "device_id": "The second ID in the set's MQTT topic.",
           "name": "Leave blank to use the end of the device ID."
         }
       },
@@ -19,6 +21,9 @@
         "description": "Set {device_id} is reporting over MQTT. Give it a name to add it.",
         "data": {
           "name": "Name"
+        },
+        "data_description": {
+          "name": "What to call the set in Home Assistant."
         }
       }
     },
@@ -31,6 +36,44 @@
     }
   },
   "entity": {
+    "light": {
+      "string_lights": {
+        "state_attributes": {
+          "effect": {
+            "state": {
+              "dual_flowing": "Dual Flowing",
+              "filling": "Filling",
+              "flash": "Flash",
+              "chasing": "Chasing",
+              "updown": "UpDown",
+              "flowing": "Flowing",
+              "white_flash": "White Flash",
+              "pile_up": "Pile Up",
+              "rainbow": "Rainbow",
+              "twinkle": "Twinkle",
+              "gradient": "Gradient",
+              "breath": "Breath",
+              "alternate_flashing": "Alternate Flashing",
+              "alternate_flowing": "Alternate Flowing",
+              "random_flash": "Random Flash",
+              "sparkle": "Sparkle",
+              "random_flow": "Random Flow",
+              "stripe_flow": "Stripe Flow",
+              "wave": "Wave",
+              "color_chasing": "Color Chasing",
+              "music_rock_and_roll": "Music: Rock & Roll",
+              "music_jazz": "Music: Jazz",
+              "music_classical": "Music: Classical",
+              "music_energy": "Music: Energy",
+              "music_roll": "Music: Roll",
+              "music_pop": "Music: Pop",
+              "music_rock": "Music: Rock",
+              "music_kpop": "Music: Kpop"
+            }
+          }
+        }
+      }
+    },
     "number": {
       "scene_speed": {
         "name": "Scene speed"
@@ -44,18 +87,105 @@
     },
     "select": {
       "scene": {
-        "name": "Scene"
+        "name": "Scene",
+        "state": {
+          "dual_flowing": "Dual Flowing",
+          "filling": "Filling",
+          "flash": "Flash",
+          "chasing": "Chasing",
+          "updown": "UpDown",
+          "flowing": "Flowing",
+          "white_flash": "White Flash",
+          "pile_up": "Pile Up",
+          "rainbow": "Rainbow",
+          "twinkle": "Twinkle",
+          "gradient": "Gradient",
+          "breath": "Breath",
+          "alternate_flashing": "Alternate Flashing",
+          "alternate_flowing": "Alternate Flowing",
+          "random_flash": "Random Flash",
+          "sparkle": "Sparkle",
+          "random_flow": "Random Flow",
+          "stripe_flow": "Stripe Flow",
+          "wave": "Wave",
+          "color_chasing": "Color Chasing"
+        }
       },
       "color_scheme": {
-        "name": "Color scheme"
+        "name": "Color scheme",
+        "state": {
+          "rainbow": "Rainbow",
+          "white_red": "White/Red",
+          "white_green": "White/Green",
+          "white_blue": "White/Blue",
+          "white_purple": "White/Purple",
+          "white_yellow": "White/Yellow",
+          "white_orange": "White/Orange",
+          "white_pink": "White/Pink",
+          "purple_orange": "Purple/Orange",
+          "purple_green": "Purple/Green",
+          "purple_blue": "Purple/Blue",
+          "blue_green": "Blue/Green",
+          "blue_red": "Blue/Red",
+          "blue_yellow": "Blue/Yellow",
+          "red_green": "Red/Green",
+          "red_yellow": "Red/Yellow",
+          "white_red_green": "White/Red/Green",
+          "red_white_blue": "Red/White/Blue",
+          "red_yellow_orange": "Red/Yellow/Orange",
+          "red_green_blue": "Red/Green/Blue",
+          "purple_green_orange": "Purple/Green/Orange",
+          "purple_green_blue": "Purple/Green/Blue",
+          "yellow_green_purple": "Yellow/Green/Purple",
+          "orange_red_green_yellow_blue": "Orange/Red/Green/Yellow/Blue",
+          "purple_red_green_yellow_blue": "Purple/Red/Green/Yellow/Blue",
+          "orange_red_green_purple_blue": "Orange/Red/Green/Purple/Blue"
+        }
       },
       "color": {
-        "name": "Color"
+        "name": "Color",
+        "state": {
+          "red": "Red",
+          "orange": "Orange",
+          "yellow": "Yellow",
+          "green": "Green",
+          "cyan": "Cyan",
+          "blue": "Blue",
+          "purple": "Purple",
+          "white": "White",
+          "pink": "Pink"
+        }
       }
     },
     "switch": {
       "scene_reverse": {
         "name": "Scene reverse"
+      }
+    }
+  },
+  "selector": {
+    "scene": {
+      "options": {
+        "dual_flowing": "Dual Flowing",
+        "filling": "Filling",
+        "flash": "Flash",
+        "chasing": "Chasing",
+        "updown": "UpDown",
+        "flowing": "Flowing",
+        "white_flash": "White Flash",
+        "pile_up": "Pile Up",
+        "rainbow": "Rainbow",
+        "twinkle": "Twinkle",
+        "gradient": "Gradient",
+        "breath": "Breath",
+        "alternate_flashing": "Alternate Flashing",
+        "alternate_flowing": "Alternate Flowing",
+        "random_flash": "Random Flash",
+        "sparkle": "Sparkle",
+        "random_flow": "Random Flow",
+        "stripe_flow": "Stripe Flow",
+        "wave": "Wave",
+        "color_chasing": "Color Chasing"
       }
     }
   },

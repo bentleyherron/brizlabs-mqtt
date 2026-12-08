@@ -11,30 +11,31 @@ set_scene_colors:
         object:
     scene:
       required: false
-      example: Chasing
+      example: chasing
       selector:
         select:
+          translation_key: scene
           options:
-            - Dual Flowing
-            - Filling
-            - Flash
-            - Chasing
-            - UpDown
-            - Flowing
-            - White Flash
-            - Pile Up
-            - Rainbow
-            - Twinkle
-            - Gradient
-            - Breath
-            - Alternate Flashing
-            - Alternate Flowing
-            - Random Flash
-            - Sparkle
-            - Random Flow
-            - Stripe Flow
-            - Wave
-            - Color Chasing
+            - dual_flowing
+            - filling
+            - flash
+            - chasing
+            - updown
+            - flowing
+            - white_flash
+            - pile_up
+            - rainbow
+            - twinkle
+            - gradient
+            - breath
+            - alternate_flashing
+            - alternate_flowing
+            - random_flash
+            - sparkle
+            - random_flow
+            - stripe_flow
+            - wave
+            - color_chasing
 
 set_properties:
   target:
