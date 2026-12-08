@@ -1,0 +1,32 @@
+name: Release
+
+# Publishes the version in manifest.json, with its section of CHANGELOG.md as
+# the notes, so that a release and its manifest cannot disagree.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -r .version custom_components/brizlabs_mqtt/manifest.json)
+          awk -v heading="## $version" '
+            $0 == heading { found = 1; next }
+            /^## / { found = 0 }
+            found
+          ' CHANGELOG.md > notes.md
+          if ! grep -q . notes.md; then
+            echo "CHANGELOG.md has no section for $version" >&2
+            exit 1
+          fi
+          gh release create "v$version" --target "$GITHUB_SHA" \
+            --title "v$version" --notes-file notes.md
