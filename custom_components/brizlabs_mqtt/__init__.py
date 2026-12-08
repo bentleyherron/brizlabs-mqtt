@@ -36,7 +36,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: BrizLabsConfigEntry) -> 
         raise ConfigEntryNotReady("MQTT is not available")
 
     device = BrizLabsDevice(
-        hass, entry.data[CONF_PRODUCT_ID], entry.data[CONF_DEVICE_ID], entry.title
+        hass,
+        entry.entry_id,
+        entry.data[CONF_PRODUCT_ID],
+        entry.data[CONF_DEVICE_ID],
+        entry.title,
     )
     await device.async_start()
     entry.async_on_unload(device.async_stop)
