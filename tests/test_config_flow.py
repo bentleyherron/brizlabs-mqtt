@@ -11,7 +11,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.brizlabs_mqtt.const import DOMAIN
 
-from .conftest import DEVICE, PRODUCT, REPORT
+from .common import DEVICE, PRODUCT, REPORT
 
 DATA = {"product_id": PRODUCT, "device_id": DEVICE}
 
@@ -92,10 +92,10 @@ async def test_user_invalid_then_fixed(hass: HomeAssistant) -> None:
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"product_id": PRODUCT, "device_id": "rn/01#"}
+        result["flow_id"], {"product_id": "ab", "device_id": "rn/01#"}
     )
     assert result["type"] is FlowResultType.FORM
-    assert result["errors"] == {"device_id": "invalid_id"}
+    assert result["errors"] == {"product_id": "invalid_id", "device_id": "invalid_id"}
 
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
