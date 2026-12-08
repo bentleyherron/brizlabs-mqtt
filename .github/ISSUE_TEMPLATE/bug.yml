@@ -1,0 +1,27 @@
+name: Something isn't working
+description: A set that doesn't do what Home Assistant shows, or an error.
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Firmware version
+      description: On the set's device page in Home Assistant.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Integration and Home Assistant versions
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: MQTT messages
+      description: >-
+        What the set sent and was sent around the problem, from
+        `mosquitto_sub -v -t 'rlink/#'` or the MQTT integration's "Listen to a topic".
+      render: text
