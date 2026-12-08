@@ -57,11 +57,17 @@ def test_look_from_properties(known: dict, expected: dict) -> None:
         ({**ON, **CHASING_IN_RED}, BLUE, {**ON, **CHASING_IN_RED}),
         ({"switch_led": False}, BLUE, {"switch_led": False}),
         ({"speed": 80}, BLUE, {"speed": 80}),
-        # A scene takes the colors of the scheme it replaces.
+        # A scene takes the colors of the scheme it replaces,
         (
             {**ON, **CHASING},
             WHITE_RED,
             {**ON, **CHASING, "fixed_scene_3": "ffffff,ff0000"},
+        ),
+        # and keeps them from one scene to the next.
+        (
+            CHASING,
+            {"work_mode": "scene", "fixed_scene_3": "ffffff,ff0000"},
+            {**CHASING, "fixed_scene_3": "ffffff,ff0000"},
         ),
         # Not those of a single color, and not over colors of its own.
         ({**ON, **CHASING}, BLUE, {**ON, **CHASING}),

@@ -263,3 +263,15 @@ MODE_DATA_POINTS: dict[str, frozenset[str]] = {
     )
     for mode in (MODE_COLOR, MODE_SCENE, MODE_MUSIC)
 }
+
+
+def scheme_from_properties(properties: dict[str, Any]) -> str | None:
+    """The scheme properties shows, itself or as a scene's colors; else None."""
+    return next(
+        (
+            scheme
+            for choices in (SCHEMES, SCHEMES_AS_SCENE_COLORS)
+            if (scheme := choices.name_from_properties(properties)) is not None
+        ),
+        None,
+    )

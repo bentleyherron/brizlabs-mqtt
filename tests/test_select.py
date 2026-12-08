@@ -16,7 +16,7 @@ from homeassistant.exceptions import ServiceValidationError
 from custom_components.brizlabs_mqtt import catalog
 
 from .common import BLUE, WHITE_RED
-from .conftest import COLOR, LIGHT, SCENE, SCHEME, call, sent
+from .conftest import COLOR, LIGHT, SCENE, SCHEME, call, receive, report, sent
 
 
 async def select(hass: HomeAssistant, entity_id: str, option: str) -> None:
@@ -94,4 +94,20 @@ async def test_a_scene_takes_the_colors_of_the_scheme(
         "fixed_scene_1": 19,
         "fixed_scene_3": "ffffff,ff0000",
     }
+    # The scheme stays selected, as the scene's colors.
+    assert hass.states.get(SCHEME).state == "White/Red"
+
+    # Selecting it again ends the scene.
+    await select(hass, SCHEME, "White/Red")
+    assert hass.states.get(SCENE).state == STATE_UNKNOWN
+    assert hass.states.get(SCHEME).state == "White/Red"
+
+
+async def test_a_scene_in_other_colors_shows_no_scheme(
+    hass: HomeAssistant, client
+) -> None:
+    await select(hass, SCHEME, "Rainbow")
+    await receive(
+        hass, report(work_mode="scene", fixed_scene_1=4, fixed_scene_3="ff0000")
+    )
     assert hass.states.get(SCHEME).state == STATE_UNKNOWN
