@@ -106,8 +106,8 @@ still works.
 
 ## Installation
 
-With HACS: add this repository as a custom repository (type Integration), install
-**BrizLabs MQTT**, and restart Home Assistant.
+With the Marketplace (Home Assistant 2026.11 and later) or HACS: add this repository as a
+custom repository (type Integration), install **BrizLabs MQTT**, and restart Home Assistant.
 
 Or copy `custom_components/brizlabs_mqtt` into your Home Assistant
 `config/custom_components/` folder and restart.

@@ -95,7 +95,8 @@ Pi-hole and most routers can only rewrite for every client. That also works, but
 BrizLabs app on phones will then stop reaching the cloud broker.
 
 Check: the lights use this DNS server (from DHCP). The DNS server's query log shows the
-lights asking for `mqtt.brizlabs.com` after a power cycle.
+lights asking for `mqtt.brizlabs.com` after a power cycle, and answers with the broker's
+IP. If it still answers with the cloud address, clear the DNS server's cache.
 
 ### 5. Limit who can reach the broker
 
@@ -123,8 +124,9 @@ lights.
 
 ### 7. Install the integration
 
-With HACS: add `https://github.com/mjmcg/brizlabs-mqtt` as a custom repository (type
-Integration), install **BrizLabs MQTT**, and restart Home Assistant. Without HACS, copy
+With the Marketplace (Home Assistant 2026.11 and later) or HACS: add
+`https://github.com/mjmcg/brizlabs-mqtt` as a custom repository (type Integration),
+install **BrizLabs MQTT**, and restart Home Assistant. Without either, copy
 `custom_components/brizlabs_mqtt` into `config/custom_components/` and restart.
 
 ### 8. Add the lights
