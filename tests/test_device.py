@@ -107,6 +107,15 @@ async def test_reboot_when_commands_fail(hass: HomeAssistant, client, caplog) ->
     assert hass.states.get(LIGHT).state == STATE_ON
 
 
+async def test_reconnect_is_no_reboot(hass: HomeAssistant, client) -> None:
+    """A set sends info when it reconnects to the broker too."""
+    await receive(hass, report(switch_led=True, bright_value=40, **BLUE))
+    client.async_publish.reset_mock()
+    await receive(hass, info(601), report(601, switch_led=True))
+    assert published(client) == []
+    assert hass.states.get(LIGHT).attributes[ATTR_BRIGHTNESS] == 102
+
+
 async def test_false_switch_report(hass: HomeAssistant, client, freezer) -> None:
     """A lit set answers an isForward change with a report that it is off."""
     await receive(hass, report(switch_led=True))

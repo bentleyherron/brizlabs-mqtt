@@ -44,7 +44,7 @@ def test_parse_property_report() -> None:
         '"data":{"properties":{"switch_led":true}}}'
     )
     assert message == protocol.Message(
-        code="property_report", data={"properties": {"switch_led": True}}
+        code="property_report", data={"properties": {"switch_led": True}}, uptime=84
     )
     assert message.properties == {"switch_led": True}
 
@@ -56,7 +56,7 @@ def test_parse_info() -> None:
         '"bindStatus":1,"version":"0.3.4","mcuVersion":"0.3.4"}}'
     )
     assert message is not None
-    assert message.code == "info"
+    assert (message.code, message.uptime) == ("info", 29)
     assert message.data["version"] == "0.3.4"
     assert message.properties == {}
 
@@ -64,6 +64,13 @@ def test_parse_info() -> None:
 @pytest.mark.parametrize("payload", ["", "not json", "[]", '{"id":"x"}', b"\xff"])
 def test_parse_message_rejects(payload: str | bytes) -> None:
     assert protocol.parse_message(payload) is None
+
+
+@pytest.mark.parametrize("ts", ['"84"', "-1", "true", "1.5", "null"])
+def test_unreadable_uptime(ts: str) -> None:
+    message = protocol.parse_message(f'{{"ts":{ts},"code":"info"}}')
+    assert message is not None
+    assert message.uptime is None
 
 
 def test_normalize_properties() -> None:
@@ -98,3 +105,26 @@ def test_build_property_set() -> None:
         "ack": 0,
         "data": {"properties": {"switch_led": False}},
     }
+
+
+@pytest.mark.parametrize(
+    ("uptime", "last_uptime", "elapsed", "rebooted"),
+    [
+        # Captured: a power cut, then a broker restart 270 s later.
+        (2, 616, 40.0, True),
+        (272, 3, 269.0, False),
+        # A boot so slow that it outlasts the uptime last seen.
+        (100, 3, 111.0, True),
+        # Still running a day later, its clock a little behind.
+        (86_300, 3, 86_400.0, False),
+        # The same boot, announced again.
+        (2, 2, 0.1, False),
+        # Without both uptimes, a reboot is assumed.
+        (None, 616, 40.0, True),
+        (2, None, 40.0, True),
+    ],
+)
+def test_rebooted(
+    uptime: int | None, last_uptime: int | None, elapsed: float, rebooted: bool
+) -> None:
+    assert protocol.rebooted(uptime, last_uptime, elapsed) is rebooted
