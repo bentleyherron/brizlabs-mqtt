@@ -2,16 +2,16 @@
   "domain": "brizlabs_mqtt",
   "name": "BrizLabs MQTT",
   "codeowners": [
-    "@mjmcg"
+    "@bentleyherron"
   ],
   "config_flow": true,
   "dependencies": [
     "mqtt"
   ],
-  "documentation": "https://github.com/mjmcg/brizlabs-mqtt",
+  "documentation": "https://github.com/bentleyherron/brizlabs-mqtt",
   "integration_type": "device",
   "iot_class": "local_push",
-  "issue_tracker": "https://github.com/mjmcg/brizlabs-mqtt/issues",
+  "issue_tracker": "https://github.com/bentleyherron/brizlabs-mqtt/issues",
   "mqtt": [
     "rlink/v2/+/+/report"
   ],

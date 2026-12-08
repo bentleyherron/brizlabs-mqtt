@@ -125,7 +125,7 @@ lights.
 ### 7. Install the integration
 
 With the Marketplace (Home Assistant 2026.11 and later) or HACS: add
-`https://github.com/mjmcg/brizlabs-mqtt` as a custom repository (type Integration),
+`https://github.com/bentleyherron/brizlabs-mqtt` as a custom repository (type Integration),
 install **BrizLabs MQTT**, and restart Home Assistant. Without either, copy
 `custom_components/brizlabs_mqtt` into `config/custom_components/` and restart.
 
@@ -146,7 +146,8 @@ from the **Scene** dropdown, and a scheme from the **Color scheme** dropdown.
 - The lights can't be asked for their state. The integration restores the last known
   state after a restart; changes made with the set's button or over Bluetooth show only
   after the light's next report.
-- After the move, the BrizLabs app reaches the lights only over Bluetooth.
+- After the move, the BrizLabs app reaches the lights only over Bluetooth, and not
+  always: it did not on a set with firmware 0.3.4.
 - A scene has colours of its own. Picked while a scheme shows, it takes that scheme's;
   `set_scene_colors` sets any others.
 - To undo everything: remove the DNS rewrite and power-cycle the lights; they go back to

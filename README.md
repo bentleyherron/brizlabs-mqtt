@@ -1,9 +1,11 @@
 # BrizLabs MQTT
 
+> A maintained fork of [mjmcg/brizlabs-mqtt](https://github.com/mjmcg/brizlabs-mqtt), the original project by Matt McGarry (@mjmcg). Report problems with this fork [here](https://github.com/bentleyherron/brizlabs-mqtt/issues).
+
 A Home Assistant integration for BrizLabs RY smart string lights, controlled over
 **local MQTT** with no cloud and no Bluetooth.
 
-> Status: early, in use on three sets.
+> Status: early. This fork is tested on one set (firmware 0.3.4); the original is in use on three.
 
 ## How it works
 
@@ -101,13 +103,14 @@ with a password that changes. To bring them local you need three things:
    it checks no logins.
 
 Power-cycle the lights. They connect to the local broker, and Home Assistant offers to add
-each one. The BrizLabs app and cloud stop reaching them; Bluetooth control in the app
-still works.
+each one. The BrizLabs app and cloud stop reaching them. Bluetooth control in the app
+may stop too: it did on a set with firmware 0.3.4.
 
 ## Installation
 
-With the Marketplace (Home Assistant 2026.11 and later) or HACS: add this repository as a
-custom repository (type Integration), install **BrizLabs MQTT**, and restart Home Assistant.
+With the Marketplace (Home Assistant 2026.11 and later) or HACS: add
+`bentleyherron/brizlabs-mqtt` as a custom repository (type Integration), install
+**BrizLabs MQTT**, and restart Home Assistant.
 
 Or copy `custom_components/brizlabs_mqtt` into your Home Assistant
 `config/custom_components/` folder and restart.
