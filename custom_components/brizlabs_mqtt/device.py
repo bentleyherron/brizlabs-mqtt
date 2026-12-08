@@ -18,10 +18,10 @@ from .const import DOMAIN, MANUFACTURER, MODEL
 
 _LOGGER = logging.getLogger(__name__)
 
-# A set answers a command without switch_led (seen after every isForward change)
-# with a switch_led report that is wrong. One report that contradicts what is
-# known is ignored for this long after the command.
-_FALSE_SWITCH_REPORT_WINDOW = 3.0
+# A lit set answers a command without switch_led (seen after every isForward
+# change) with a false {"switch_led": false}. One such report is ignored for
+# this long after the command.
+_FALSE_OFF_REPORT_WINDOW = 3.0
 
 
 class BrizLabsDevice:
@@ -53,7 +53,7 @@ class BrizLabsDevice:
         self._last_uptime: int | None = None
         self._last_heard = 0.0
         self._restore_pending = False
-        self._ignore_switch_report_until = 0.0
+        self._ignore_off_report_until = 0.0
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -103,10 +103,10 @@ class BrizLabsDevice:
             protocol.build_property_set(properties),
             qos=1,
         )
-        self._ignore_switch_report_until = (
+        self._ignore_off_report_until = (
             0.0
             if protocol.SWITCH_LED in properties
-            else time.monotonic() + _FALSE_SWITCH_REPORT_WINDOW
+            else time.monotonic() + _FALSE_OFF_REPORT_WINDOW
         )
         self._update(look.merged(self.properties, properties))
 
@@ -140,8 +140,8 @@ class BrizLabsDevice:
 
     @callback
     def _handle_report(self, properties: dict[str, Any]) -> None:
-        if self._is_false_switch_report(properties):
-            _LOGGER.debug("Ignoring a false switch_led report from %s", self.device_id)
+        if self._is_false_off_report(properties):
+            _LOGGER.debug("Ignoring a false off report from %s", self.device_id)
             return
         if properties:
             self._update(look.merged(self.properties, properties))
@@ -149,15 +149,14 @@ class BrizLabsDevice:
             self._restore_pending = False
             self.hass.async_create_task(self._async_restore_after_reboot())
 
-    def _is_false_switch_report(self, properties: dict[str, Any]) -> bool:
+    def _is_false_off_report(self, properties: dict[str, Any]) -> bool:
         if (
-            properties.keys() != {protocol.SWITCH_LED}
-            or properties[protocol.SWITCH_LED]
-            == self.properties.get(protocol.SWITCH_LED)
-            or time.monotonic() >= self._ignore_switch_report_until
+            properties != {protocol.SWITCH_LED: False}
+            or self.properties.get(protocol.SWITCH_LED) is not True
+            or time.monotonic() >= self._ignore_off_report_until
         ):
             return False
-        self._ignore_switch_report_until = 0.0
+        self._ignore_off_report_until = 0.0
         return True
 
     async def _async_restore_after_reboot(self) -> None:
