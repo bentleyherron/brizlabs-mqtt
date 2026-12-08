@@ -105,7 +105,12 @@ port 1883. On a separate IoT VLAN this is usually a rule from an IP group of the
 to the broker IP on TCP 1883.
 
 Check: from a device that isn't a light, `nc -vz <broker IP> 1883` is refused or times
-out (skip this if the broker machine is on the same network with no firewall between).
+out.
+
+If the broker machine is on the same network as the lights, the router's firewall never
+sees this traffic, so the rule has to be on the broker machine itself. A broker in Docker
+publishes its port past `ufw`; filter it in the `DOCKER-USER` chain instead. Without a
+rule, any device on that network can control the lights.
 
 ### 6. Bring the lights over
 
@@ -138,7 +143,7 @@ the topic.
 
 ### 9. Test, one at a time
 
-On one light, with the user watching: turn it off and on, set a colour, pick a scene
+On one light, with the user watching: turn it off and on, set a color, pick a scene
 from the **Scene** dropdown, and a scheme from the **Color scheme** dropdown.
 
 ## Good to know
@@ -148,7 +153,7 @@ from the **Scene** dropdown, and a scheme from the **Color scheme** dropdown.
   after the light's next report.
 - After the move, the BrizLabs app reaches the lights only over Bluetooth, and not
   always: it did not on a set with firmware 0.3.4.
-- A scene has colours of its own. Picked while a scheme shows, it takes that scheme's;
+- A scene has colors of its own. Picked while a scheme shows, it takes that scheme's;
   `set_scene_colors` sets any others.
 - To undo everything: remove the DNS rewrite and power-cycle the lights; they go back to
   the BrizLabs cloud.
