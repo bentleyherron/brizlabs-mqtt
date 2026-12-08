@@ -1,6 +1,17 @@
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+addopts = "--cov=custom_components.brizlabs_mqtt --cov-report=term-missing"
+
+[tool.coverage.report]
+fail_under = 99
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+# Home Assistant's components re-export their constants without saying so.
+implicit_reexport = true
+files = ["custom_components"]
 
 [tool.ruff]
 target-version = "py314"
