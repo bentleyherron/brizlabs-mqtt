@@ -32,6 +32,7 @@ any login. Use a separate broker for them, bridged to Home Assistant's broker fo
 - **Scene** dropdown: the app's 20 animated scenes.
 - **Color scheme** dropdown: the app's 26 static multicolour schemes (Control → Schemes),
   named by their colours, e.g. "White/Red".
+- **Color** dropdown: the nine single colors those schemes are built from, by name.
 - **Controls** (configuration entities): Scene speed (0–100), Scene reverse, Music
   sensitivity (0–100), and Off timer (minutes; 0 cancels).
 - **Firmware version** on the device page, from the message a set sends when it boots.

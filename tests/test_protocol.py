@@ -212,3 +212,22 @@ def test_scheme_from_properties() -> None:
         p.scheme_from_properties({**props, "paint_colour_data": "0001000000"}) is None
     )
     assert p.scheme_from_properties({"work_mode": "colour"}) is None
+
+
+def test_colors() -> None:
+    assert len(p.COLOR_LIST) == 9
+    assert p.color_to_properties("Blue") == {
+        "work_mode": "colour",
+        "colour_data": p.encode_colour(240, 100),
+    }
+    assert p.color_to_properties("Teal") is None
+    for name in p.COLOR_LIST:
+        assert p.color_from_properties(p.color_to_properties(name)) == name
+
+
+def test_color_from_properties() -> None:
+    props = {"work_mode": "colour", "colour_data": "00F003E801F4"}  # dimmed blue
+    assert p.color_from_properties(props) == "Blue"
+    assert p.color_from_properties({**props, "work_mode": "scene"}) is None
+    assert p.color_from_properties({**props, "colour_data": "00c803e803e8"}) is None
+    assert p.color_from_properties({"work_mode": "colour"}) is None

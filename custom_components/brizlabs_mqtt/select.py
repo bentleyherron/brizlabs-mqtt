@@ -1,4 +1,4 @@
-"""Select entities: the app's scenes and static colour schemes."""
+"""Select entities: the app's scenes and colour schemes, and named colors."""
 
 from __future__ import annotations
 
@@ -40,6 +40,13 @@ SELECTS: tuple[BrizLabsSelectDescription, ...] = (
         options=protocol.SCHEME_LIST,
         to_properties=protocol.scheme_to_properties,
         from_properties=protocol.scheme_from_properties,
+    ),
+    BrizLabsSelectDescription(
+        key="color",
+        translation_key="color",
+        options=protocol.COLOR_LIST,
+        to_properties=protocol.color_to_properties,
+        from_properties=protocol.color_from_properties,
     ),
 )
 

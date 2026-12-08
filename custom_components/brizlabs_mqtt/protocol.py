@@ -426,3 +426,26 @@ def scheme_from_properties(props: dict[str, Any]) -> str | None:
         if data == encoded:
             return name
     return None
+
+
+# Named single colors: the nine the schemes above are built from.
+COLORS: dict[str, str] = {
+    name: rgb_to_hsv_hex(parse_rgb(rgb)) for rgb, name in _COLOUR_NAMES.items()
+}
+COLOR_LIST: list[str] = list(COLORS)
+_COLOR_BY_HS = {decode_colour(data): name for name, data in COLORS.items()}
+
+
+def color_to_properties(color: str) -> dict[str, Any] | None:
+    """Properties that show a named color; None if the name is unknown."""
+    if (data := COLORS.get(color)) is None:
+        return None
+    return {WORK_MODE: MODE_COLOUR, COLOUR_DATA: data}
+
+
+def color_from_properties(props: dict[str, Any]) -> str | None:
+    """The showing color's name, or None if no named color is showing."""
+    if props.get(WORK_MODE) != MODE_COLOUR:
+        return None
+    hs = decode_colour(props.get(COLOUR_DATA))
+    return _COLOR_BY_HS.get(hs) if hs else None
